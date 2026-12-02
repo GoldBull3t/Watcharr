@@ -43,6 +43,18 @@
 	let typeFilter: CalendarType = $state("all");
 	let webhookModalOpen: boolean = $state(false);
 	let subscribeModalOpen: boolean = $state(false);
+	let filtersOpen: boolean = $state(false);
+	let actionsMenuOpen: boolean = $state(false);
+
+	let activeFilterCount = $derived.by(() => {
+		let count = 0;
+		if (scopeFilter !== "library") count++;
+		if (typeFilter !== "all") count++;
+		if (activeStatuses.size > 0) count++;
+		if (hideWatched) count++;
+		if (hideSpoilers) count++;
+		return count;
+	});
 
 	// Multi-status filter ("ALL" or comma-separated statuses: WATCHING, PLANNED, HOLD)
 	let statusFilterStr: string = $state(
@@ -578,131 +590,42 @@
 </svelte:head>
 
 <div class="calendar-page">
-	<!-- Top Bar / Controls -->
+	<!-- Top Bar / Controls (Clean 1-Row Header) -->
 	<header class="calendar-toolbar">
 		<div class="left-controls">
 			<div class="title-with-icon">
-				<Icon i="calendar" wh={26} />
+				<Icon i="calendar" wh={24} />
 				<h2 class="page-title">{t("calendar.title")}</h2>
 			</div>
 
 			<div class="nav-cluster">
 				<button
+					type="button"
 					class="plain icon-btn"
 					onclick={prevPeriod}
 					aria-label={t("dashboard.spotlight_prev")}
+					title={t("dashboard.spotlight_prev")}
 				>
-					<Icon i="chevron" wh={18} facing="left" />
+					<Icon i="chevron" wh={16} facing="left" />
 				</button>
-				<button class="today-btn" onclick={jumpToday}>
+				<button type="button" class="today-btn" onclick={jumpToday}>
 					{t("calendar.today")}
 				</button>
 				<button
+					type="button"
 					class="plain icon-btn"
 					onclick={nextPeriod}
 					aria-label={t("dashboard.spotlight_next")}
+					title={t("dashboard.spotlight_next")}
 				>
-					<Icon i="chevron" wh={18} facing="right" />
+					<Icon i="chevron" wh={16} facing="right" />
 				</button>
 				<h3 class="period-title">{dateRange.title}</h3>
 			</div>
 		</div>
 
 		<div class="right-controls">
-			<!-- Filter Scope: Library vs All -->
-			<div class="pill-group">
-				<button
-					type="button"
-					class="pill-btn"
-					class:active={scopeFilter === "library"}
-					onclick={() => (scopeFilter = "library")}
-				>
-					{t("calendar.scope_library")}
-				</button>
-				<button
-					type="button"
-					class="pill-btn"
-					class:active={scopeFilter === "all"}
-					onclick={() => (scopeFilter = "all")}
-				>
-					{t("calendar.scope_all")}
-				</button>
-			</div>
-
-			<!-- Library Status Multi-Filter -->
-			<div class="pill-group status-filter-group">
-				<button
-					type="button"
-					class="pill-btn"
-					class:active={activeStatuses.size === 0}
-					onclick={() => setStatusFilter("ALL")}
-				>
-					{t("calendar.status_all")}
-				</button>
-				<button
-					type="button"
-					class="pill-btn"
-					class:active={activeStatuses.has("WATCHING")}
-					onclick={() => setStatusFilter("WATCHING")}
-				>
-					<span>{t("calendar.status_watching")}</span>
-					{#if statusCounts.WATCHING > 0}
-						<span class="watching-count">{statusCounts.WATCHING}</span>
-					{/if}
-				</button>
-				<button
-					type="button"
-					class="pill-btn"
-					class:active={activeStatuses.has("PLANNED")}
-					onclick={() => setStatusFilter("PLANNED")}
-				>
-					<span>{t("calendar.status_planned")}</span>
-					{#if statusCounts.PLANNED > 0}
-						<span class="watching-count">{statusCounts.PLANNED}</span>
-					{/if}
-				</button>
-				<button
-					type="button"
-					class="pill-btn"
-					class:active={activeStatuses.has("HOLD")}
-					onclick={() => setStatusFilter("HOLD")}
-				>
-					<span>{t("calendar.status_hold")}</span>
-					{#if statusCounts.HOLD > 0}
-						<span class="watching-count">{statusCounts.HOLD}</span>
-					{/if}
-				</button>
-			</div>
-
-			<!-- Media Type: All / Movies / TV -->
-			<div class="pill-group">
-				<button
-					type="button"
-					class="pill-btn"
-					class:active={typeFilter === "all"}
-					onclick={() => (typeFilter = "all")}
-				>
-					{t("status.all")}
-				</button>
-				<button
-					type="button"
-					class="pill-btn"
-					class:active={typeFilter === "movie"}
-					onclick={() => (typeFilter = "movie")}
-				>
-					{t("profile.movies")}
-				</button>
-				<button
-					type="button"
-					class="pill-btn"
-					class:active={typeFilter === "tv"}
-					onclick={() => (typeFilter = "tv")}
-				>
-					{t("profile.shows")}
-				</button>
-			</div>
-
-			<!-- View Mode: Month / Week / Wall / Agenda -->
+			<!-- Segmented View Mode: Month / Week / Agenda / Wall -->
 			<div class="pill-group view-switcher">
 				<button
 					type="button"
@@ -723,81 +646,230 @@
 				<button
 					type="button"
 					class="pill-btn"
-					class:active={viewMode === "wall"}
-					onclick={() => setViewMode("wall")}
-				>
-					{t("calendar.view_wall")}
-				</button>
-				<button
-					type="button"
-					class="pill-btn"
 					class:active={viewMode === "agenda"}
 					onclick={() => setViewMode("agenda")}
 				>
 					{t("calendar.view_agenda")}
 				</button>
+				<button
+					type="button"
+					class="pill-btn"
+					class:active={viewMode === "wall"}
+					onclick={() => setViewMode("wall")}
+				>
+					{t("calendar.view_wall")}
+				</button>
 			</div>
 
-			<!-- Hide Watched Toggle -->
+			<!-- Expandable Filters Button -->
 			<button
 				type="button"
-				class="pill-btn"
-				class:active={hideWatched}
-				onclick={toggleHideWatched}
-				title={t("calendar.hide_watched")}
+				class="pill-btn toolbar-action-btn"
+				class:active={filtersOpen || activeFilterCount > 0}
+				onclick={() => {
+					filtersOpen = !filtersOpen;
+					actionsMenuOpen = false;
+				}}
+				title={t("calendar.filters")}
 			>
-				<Icon i="check" wh={14} />
-				<span class="btn-label">{t("calendar.hide_watched")}</span>
-			</button>
-
-			<!-- Hide Spoilers Toggle -->
-			<button
-				type="button"
-				class="pill-btn"
-				class:active={hideSpoilers}
-				onclick={toggleHideSpoilers}
-				title={t("calendar.hide_spoilers")}
-			>
-				<Icon i={hideSpoilers ? "eye-closed" : "eye"} wh={14} />
-				<span class="btn-label">{t("calendar.hide_spoilers")}</span>
-			</button>
-
-			<!-- Export .ics & Live iCal Subscribe Modal -->
-			<button
-				type="button"
-				class="pill-btn"
-				onclick={handleExportIcs}
-				title={t("calendar.export_ics")}
-			>
-				<Icon i="download" wh={14} />
-				<span class="btn-label">{t("calendar.export_ics")}</span>
-			</button>
-			<button
-				type="button"
-				class="pill-btn"
-				onclick={() => (subscribeModalOpen = true)}
-				title={t("calendar.subscribe_ics")}
-			>
-				<Icon i="calendar" wh={14} />
-				<span class="btn-label">{t("calendar.subscribe_ics")}</span>
-			</button>
-
-			<!-- Webhook Alerts Button -->
-			<button
-				type="button"
-				class="pill-btn webhook-btn"
-				class:has-webhook={!!store.userSettings?.calendarWebhookEnabled}
-				onclick={() => (webhookModalOpen = true)}
-				title="Configurar Notificações Webhook (Discord / Slack / Ntfy)"
-			>
-				<Icon i="notifications" wh={15} />
-				<span class="btn-label">Alertas</span>
-				{#if store.userSettings?.calendarWebhookEnabled}
-					<span class="active-dot"></span>
+				<Icon i="filter" wh={15} />
+				<span class="btn-label">{t("calendar.filters")}</span>
+				{#if activeFilterCount > 0}
+					<span class="watching-count">{activeFilterCount}</span>
 				{/if}
 			</button>
+
+			<!-- Sync & Alerts Menu Dropdown -->
+			<div class="actions-menu-wrap">
+				<button
+					type="button"
+					class="pill-btn toolbar-action-btn icon-only-mobile"
+					class:active={actionsMenuOpen}
+					class:has-webhook={!!store.userSettings?.calendarWebhookEnabled}
+					onclick={() => {
+						actionsMenuOpen = !actionsMenuOpen;
+					}}
+					title={t("calendar.sync_alerts")}
+					aria-label={t("calendar.sync_alerts")}
+				>
+					<Icon i="notifications" wh={15} />
+					<span class="btn-label">{t("calendar.sync_alerts")}</span>
+					{#if store.userSettings?.calendarWebhookEnabled}
+						<span class="active-dot"></span>
+					{/if}
+				</button>
+
+				{#if actionsMenuOpen}
+					<div class="actions-dropdown">
+						<button
+							type="button"
+							class="plain dropdown-item"
+							onclick={() => {
+								actionsMenuOpen = false;
+								handleExportIcs();
+							}}
+						>
+							<Icon i="download" wh={15} />
+							<span>{t("calendar.export_ics")}</span>
+						</button>
+						<button
+							type="button"
+							class="plain dropdown-item"
+							onclick={() => {
+								actionsMenuOpen = false;
+								subscribeModalOpen = true;
+							}}
+						>
+							<Icon i="calendar" wh={15} />
+							<span>{t("calendar.subscribe_ics")}</span>
+						</button>
+						<button
+							type="button"
+							class="plain dropdown-item"
+							onclick={() => {
+								actionsMenuOpen = false;
+								webhookModalOpen = true;
+							}}
+						>
+							<Icon i="notifications" wh={15} />
+							<span>Alertas Webhook</span>
+							{#if store.userSettings?.calendarWebhookEnabled}
+								<span class="active-dot"></span>
+							{/if}
+						</button>
+					</div>
+				{/if}
+			</div>
 		</div>
 	</header>
+
+	<!-- Expandable Filters Drawer -->
+	{#if filtersOpen}
+		<section class="filters-drawer" aria-label={t("calendar.filters")}>
+			<div class="drawer-group">
+				<span class="drawer-label">{t("calendar.filter_scope")}</span>
+				<div class="pill-group">
+					<button
+						type="button"
+						class="pill-btn"
+						class:active={scopeFilter === "library"}
+						onclick={() => (scopeFilter = "library")}
+					>
+						{t("calendar.scope_library")}
+					</button>
+					<button
+						type="button"
+						class="pill-btn"
+						class:active={scopeFilter === "all"}
+						onclick={() => (scopeFilter = "all")}
+					>
+						{t("calendar.scope_all")}
+					</button>
+				</div>
+			</div>
+
+			<div class="drawer-group">
+				<span class="drawer-label">{t("calendar.filter_type")}</span>
+				<div class="pill-group">
+					<button
+						type="button"
+						class="pill-btn"
+						class:active={typeFilter === "all"}
+						onclick={() => (typeFilter = "all")}
+					>
+						{t("status.all")}
+					</button>
+					<button
+						type="button"
+						class="pill-btn"
+						class:active={typeFilter === "movie"}
+						onclick={() => (typeFilter = "movie")}
+					>
+						{t("profile.movies")}
+					</button>
+					<button
+						type="button"
+						class="pill-btn"
+						class:active={typeFilter === "tv"}
+						onclick={() => (typeFilter = "tv")}
+					>
+						{t("profile.shows")}
+					</button>
+				</div>
+			</div>
+
+			<div class="drawer-group">
+				<span class="drawer-label">{t("calendar.filter_status")}</span>
+				<div class="pill-group">
+					<button
+						type="button"
+						class="pill-btn"
+						class:active={activeStatuses.size === 0}
+						onclick={() => setStatusFilter("ALL")}
+					>
+						{t("calendar.status_all")}
+					</button>
+					<button
+						type="button"
+						class="pill-btn"
+						class:active={activeStatuses.has("WATCHING")}
+						onclick={() => setStatusFilter("WATCHING")}
+					>
+						<span>{t("calendar.status_watching")}</span>
+						{#if statusCounts.WATCHING > 0}
+							<span class="watching-count">{statusCounts.WATCHING}</span>
+						{/if}
+					</button>
+					<button
+						type="button"
+						class="pill-btn"
+						class:active={activeStatuses.has("PLANNED")}
+						onclick={() => setStatusFilter("PLANNED")}
+					>
+						<span>{t("calendar.status_planned")}</span>
+						{#if statusCounts.PLANNED > 0}
+							<span class="watching-count">{statusCounts.PLANNED}</span>
+						{/if}
+					</button>
+					<button
+						type="button"
+						class="pill-btn"
+						class:active={activeStatuses.has("HOLD")}
+						onclick={() => setStatusFilter("HOLD")}
+					>
+						<span>{t("calendar.status_hold")}</span>
+						{#if statusCounts.HOLD > 0}
+							<span class="watching-count">{statusCounts.HOLD}</span>
+						{/if}
+					</button>
+				</div>
+			</div>
+
+			<div class="drawer-group">
+				<span class="drawer-label">{t("calendar.filter_options")}</span>
+				<div class="drawer-toggles">
+					<button
+						type="button"
+						class="pill-btn"
+						class:active={hideWatched}
+						onclick={toggleHideWatched}
+					>
+						<Icon i="check" wh={14} />
+						<span>{t("calendar.hide_watched")}</span>
+					</button>
+					<button
+						type="button"
+						class="pill-btn"
+						class:active={hideSpoilers}
+						onclick={toggleHideSpoilers}
+					>
+						<Icon i={hideSpoilers ? "eye-closed" : "eye"} wh={14} />
+						<span>{t("calendar.hide_spoilers")}</span>
+					</button>
+				</div>
+			</div>
+		</section>
+	{/if}
 
 	<!-- Today & Up Next Countdown Strip -->
 	{#if !loading && !error && upcomingHighlights.length > 0}
@@ -1018,7 +1090,10 @@
 										{@const isMarking = Boolean(markingEpisodeIds[ev.id])}
 										{@const masked = isSpoilerMasked(ev)}
 										<div class="week-event-card" class:is-watched={isMarked}>
-											<a href={resolve(getMediaHref(ev))} class="week-card-link">
+											<a
+												href={resolve(getMediaHref(ev))}
+												class="week-card-link"
+											>
 												<div class="card-thumb">
 													{#if poster}
 														<img src={poster} alt={ev.title} loading="lazy" />
@@ -1039,7 +1114,9 @@
 																S{ev.seasonNumber}·E{ev.episodeNumber}
 															</span>
 														{:else}
-															<span class="movie-tag">{t("dashboard.type_movie")}</span>
+															<span class="movie-tag"
+																>{t("dashboard.type_movie")}</span
+															>
 														{/if}
 														{#if ev.isPremiere}
 															<span class="event-kind-pill premiere">
@@ -1055,7 +1132,9 @@
 													</div>
 													{#if ev.episodeNumber && ev.episodeName}
 														<span class="ep-name" class:spoiler-masked={masked}>
-															{masked ? t("calendar.spoiler_hidden") : ev.episodeName}
+															{masked
+																? t("calendar.spoiler_hidden")
+																: ev.episodeName}
 														</span>
 													{/if}
 													{#if ev.inLibrary && ev.status}
@@ -1207,9 +1286,13 @@
 													<span
 														class="ep-name"
 														class:spoiler-masked={masked}
-														title={masked ? t("calendar.spoiler_hidden") : ev.episodeName}
+														title={masked
+															? t("calendar.spoiler_hidden")
+															: ev.episodeName}
 													>
-														{masked ? t("calendar.spoiler_hidden") : ev.episodeName}
+														{masked
+															? t("calendar.spoiler_hidden")
+															: ev.episodeName}
 													</span>
 												{/if}
 											</div>
@@ -2873,6 +2956,105 @@
 		color: $brand-color;
 		padding-bottom: 6px;
 		border-bottom: 1px solid $card-border;
+	}
+
+	/* Expandable Filters Drawer & Actions Dropdown */
+	.toolbar-action-btn {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		padding: 6px 12px;
+		border-radius: 999px;
+		border: 1px solid $card-border;
+		background: $card-bg;
+		color: $text-color;
+		font-size: 12.5px;
+		font-weight: 600;
+		cursor: pointer;
+
+		&.active {
+			border-color: $brand-color;
+			background: rgba(99, 102, 241, 0.16);
+			color: #c7d2fe;
+		}
+	}
+
+	.actions-menu-wrap {
+		position: relative;
+	}
+
+	.actions-dropdown {
+		position: absolute;
+		top: calc(100% + 8px);
+		right: 0;
+		z-index: 30;
+		min-width: 210px;
+		padding: 6px;
+		border-radius: $radius-md;
+		background: $card-bg;
+		border: 1px solid $card-border;
+		box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+
+		.dropdown-item {
+			display: flex;
+			align-items: center;
+			gap: 10px;
+			width: 100%;
+			padding: 9px 12px;
+			border-radius: $radius-sm;
+			font-size: 13px;
+			font-weight: 600;
+			color: $text-color;
+			text-align: left;
+
+			&:hover {
+				background: $accent-color;
+			}
+
+			.active-dot {
+				margin-left: auto;
+			}
+		}
+	}
+
+	.filters-drawer {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+		gap: 14px;
+		padding: 14px 16px;
+		border-radius: $radius-md;
+		background: $card-bg;
+		border: 1px solid $card-border;
+		box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+
+		.drawer-group {
+			display: flex;
+			flex-direction: column;
+			gap: 8px;
+		}
+
+		.drawer-label {
+			font-size: 11px;
+			font-weight: 800;
+			text-transform: uppercase;
+			letter-spacing: 0.05em;
+			color: $text-muted;
+		}
+
+		.drawer-toggles {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 8px;
+
+			.pill-btn {
+				display: inline-flex;
+				align-items: center;
+				gap: 6px;
+			}
+		}
 	}
 
 	/* Mobile Responsiveness */
