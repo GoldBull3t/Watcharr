@@ -228,6 +228,7 @@ type WatchedUpdateRequest struct {
 	Thoughts       string               `json:"thoughts" `
 	RemoveThoughts bool                 `json:"removeThoughts"`
 	Pinned         *bool                `json:"pinned" `
+	RewatchCount   *int                 `json:"rewatchCount,omitempty"`
 	// Allow the added activity count as play?
 	// If the activity was going to count, this can stop it.
 	LetCountAsPlay *bool `json:"letCountAsPlay"`
@@ -256,7 +257,8 @@ func (w WatchedUpdateRequest) Valid() error {
 		w.HoursPlayed == nil &&
 		!w.RemoveHoursPlayed &&
 		w.Platform == nil &&
-		w.GameCompletionStatus == nil {
+		w.GameCompletionStatus == nil &&
+		w.RewatchCount == nil {
 		// No properties are set, so this struct is not valid.
 		return errors.New("no properties provided")
 	}

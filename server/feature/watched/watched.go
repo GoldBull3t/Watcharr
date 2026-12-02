@@ -781,6 +781,10 @@ func (s *Service) UpdateWatched(
 		anythingChanged = true
 		upwat.GameCompletionStatus = *ar.GameCompletionStatus
 	}
+	if ar.RewatchCount != nil && *ar.RewatchCount >= 0 && *ar.RewatchCount != upwat.RewatchCount {
+		anythingChanged = true
+		upwat.RewatchCount = *ar.RewatchCount
+	}
 
 	if !anythingChanged {
 		slog.Info("UpdateWatched: Nothing changed.. skipping save.")

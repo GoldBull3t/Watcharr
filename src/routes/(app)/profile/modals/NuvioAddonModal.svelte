@@ -155,6 +155,7 @@
 					>{t("addon.catalogs_title")}</span
 				>
 				<div class="tags-row">
+					<span class="tag">⚡ {t("upnext.title")}</span>
 					<span class="tag">🎬 {t("status.watching")}</span>
 					<span class="tag">⏳ {t("status.planned")}</span>
 					<span class="tag">✅ {t("status.finished")}</span>

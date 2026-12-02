@@ -183,6 +183,7 @@ export interface Watched {
 	status: WatchedStatus;
 	thoughts: string;
 	pinned: boolean;
+	rewatchCount?: number;
 
 	activity?: Activity[];
 	watchedSeasons?: WatchedSeason[];
@@ -222,6 +223,7 @@ export interface WatchedUpdateRequest {
 	thoughts?: string;
 	removeThoughts?: boolean;
 	pinned?: boolean;
+	rewatchCount?: number;
 	letCountAsPlay?: boolean;
 	hoursPlayed?: number;
 	removeHoursPlayed?: boolean;

@@ -212,6 +212,8 @@ export const pt: Record<TranslationKey, string> = {
 	"content.aired": "Emissão",
 	"content.more_details": "Mais detalhes",
 	"content.less_details": "Menos detalhes",
+	"content.log_rating": "O Teu Registo & Nota",
+	"content.rewatches": "Revisualizações",
 	"franchise.banner_kicker": "Universo Cinematográfico & Franquia",
 	"franchise.view_timeline": "Ver Linha Cronológica",
 
@@ -304,7 +306,7 @@ export const pt: Record<TranslationKey, string> = {
 	"addon.badge": "NATIVO & SELF-HOSTED",
 	"addon.banner_desc":
 		"O Watcharr atua como um Addon oficial compatível com NuvioTV e Stremio. As tuas séries, filmes e progresso sincronizam em tempo real com o teu servidor.",
-	"addon.catalogs_title": "6 Catálogos (Filmes & Séries: A Ver • Planeado • Concluído):",
+	"addon.catalogs_title": "7 Catálogos (Up Next • A Ver • Planeado • Concluído):",
 	"addon.manifest_label": "URL do Manifesto (Catálogos & Metadados):",
 	"addon.scrobble_label": "URL de Scrobble (Sincronização de Reprodução):",
 	"addon.loading_key": "A carregar chave...",

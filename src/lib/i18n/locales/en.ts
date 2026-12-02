@@ -207,6 +207,8 @@ export const en = {
 	"content.aired": "Aired",
 	"content.more_details": "More details",
 	"content.less_details": "Less details",
+	"content.log_rating": "Your Log & Rating",
+	"content.rewatches": "Rewatches",
 	"franchise.banner_kicker": "Cinematic Universe & Franchise",
 	"franchise.view_timeline": "View Timeline",
 
@@ -299,7 +301,7 @@ export const en = {
 	"addon.badge": "NATIVE & SELF-HOSTED",
 	"addon.banner_desc":
 		"Watcharr acts as an official NuvioTV & Stremio addon. Your watching, planned, and finished catalogs plus scrobble progress sync in real time with your server.",
-	"addon.catalogs_title": "6 Catalogs (Movies & TV: Watching • Planned • Finished):",
+	"addon.catalogs_title": "7 Catalogs (Up Next • Watching • Planned • Finished):",
 	"addon.manifest_label": "Manifest URL (Catalogs & Metadata):",
 	"addon.scrobble_label": "Scrobble Webhook URL (Playback Sync):",
 	"addon.loading_key": "Loading key...",

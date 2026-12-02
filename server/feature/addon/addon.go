@@ -189,7 +189,11 @@ func (s *Service) GetCatalog(userId uint, mediaType string, catalogId string, op
 		query = query.Where("LOWER(contents.title) LIKE ?", "%"+strings.ToLower(opts.Search)+"%")
 	}
 
-	query = query.Order("watcheds.updated_at DESC")
+	if catalogId == "watcharr_up_next_series" {
+		query = query.Order("COALESCE((SELECT MAX(we.updated_at) FROM watched_episodes we WHERE we.watched_id = watcheds.id), watcheds.updated_at) DESC")
+	} else {
+		query = query.Order("watcheds.updated_at DESC")
+	}
 	if opts.Skip > 0 {
 		query = query.Offset(opts.Skip)
 	}
