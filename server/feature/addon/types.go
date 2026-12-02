@@ -68,16 +68,19 @@ type MetaDetail struct {
 	Logo        string   `json:"logo,omitempty"`
 	Description string   `json:"description,omitempty"`
 	ReleaseInfo string   `json:"releaseInfo,omitempty"`
+	Runtime     string   `json:"runtime,omitempty"`
 	ImdbRating  string   `json:"imdbRating,omitempty"`
 	Videos      []Video  `json:"videos,omitempty"`
 }
 
 type Video struct {
-	ID       string `json:"id"`
-	Title    string `json:"title,omitempty"`
-	Season   int    `json:"season"`
-	Episode  int    `json:"number"`
-	Released string `json:"released,omitempty"`
+	ID        string `json:"id"`
+	Title     string `json:"title,omitempty"`
+	Season    int    `json:"season"`
+	Episode   int    `json:"number"`
+	Released  string `json:"released,omitempty"`
+	Thumbnail string `json:"thumbnail,omitempty"`
+	Overview  string `json:"overview,omitempty"`
 }
 
 // Scrobble / Playback Payload from Nuvio / Player

@@ -3,6 +3,7 @@ package addon
 import (
 	"fmt"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -108,9 +109,9 @@ func (r *Router) GetCatalog(c *gin.Context) {
 	catalogId = strings.TrimSuffix(catalogId, ".json")
 	extra := c.Param("extra")
 
-	skip := parseSkip(extra, c.Query("skip"))
+	opts := parseCatalogExtras(extra, c)
 
-	resp, err := r.s.GetCatalog(userId, mediaType, catalogId, skip)
+	resp, err := r.s.GetCatalog(userId, mediaType, catalogId, opts)
 	if err != nil {
 		c.JSON(http.StatusOK, CatalogResponse{Metas: []MetaPreview{}})
 		return
@@ -119,21 +120,45 @@ func (r *Router) GetCatalog(c *gin.Context) {
 	c.JSON(http.StatusOK, resp)
 }
 
-func parseSkip(extra string, querySkip string) int {
-	if querySkip != "" {
-		if val, err := strconv.Atoi(querySkip); err == nil && val > 0 {
-			return val
+func parseCatalogExtras(extra string, c *gin.Context) CatalogOptions {
+	opts := CatalogOptions{
+		Genre:  strings.TrimSpace(c.Query("genre")),
+		Search: strings.TrimSpace(c.Query("search")),
+	}
+	if qs := c.Query("skip"); qs != "" {
+		if val, err := strconv.Atoi(qs); err == nil && val > 0 {
+			opts.Skip = val
 		}
 	}
+
 	extra = strings.TrimSuffix(extra, ".json")
 	for _, part := range strings.Split(extra, "&") {
-		if strings.HasPrefix(part, "skip=") {
-			if val, err := strconv.Atoi(strings.TrimPrefix(part, "skip=")); err == nil && val > 0 {
-				return val
+		kv := strings.SplitN(part, "=", 2)
+		if len(kv) != 2 {
+			continue
+		}
+		key := kv[0]
+		val, err := url.QueryUnescape(kv[1])
+		if err != nil {
+			val = kv[1]
+		}
+		val = strings.TrimSpace(val)
+		switch key {
+		case "skip":
+			if parsed, err := strconv.Atoi(val); err == nil && parsed > 0 {
+				opts.Skip = parsed
+			}
+		case "genre":
+			if val != "" {
+				opts.Genre = val
+			}
+		case "search":
+			if val != "" {
+				opts.Search = val
 			}
 		}
 	}
-	return 0
+	return opts
 }
 
 func (r *Router) GetMeta(c *gin.Context) {

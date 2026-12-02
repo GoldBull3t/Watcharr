@@ -272,4 +272,38 @@ export const pt: Record<TranslationKey, string> = {
 	"gaming.completion_100_desc": "Todos os troféus",
 	"gaming.completion_dropped": "Abandonado",
 	"gaming.completion_dropped_desc": "Pausado ou largado",
+
+	"addon.modal_title": "Addon Watcharr para Android TV (NuvioTV & Stremio)",
+	"addon.modal_desc":
+		"Sincroniza a tua biblioteca, catálogos e progresso de episódios na Android TV",
+	"addon.badge": "NATIVO & SELF-HOSTED",
+	"addon.banner_desc":
+		"O Watcharr atua como um Addon oficial compatível com NuvioTV e Stremio. As tuas séries, filmes e progresso sincronizam em tempo real com o teu servidor.",
+	"addon.manifest_label": "URL do Manifesto (Catálogos & Metadados):",
+	"addon.scrobble_label": "URL de Scrobble (Sincronização de Reprodução):",
+	"addon.loading_key": "A carregar chave...",
+	"addon.copy": "Copiar",
+	"addon.copied": "Copiado!",
+	"addon.copied_manifest":
+		"URL do Manifesto copiado para a área de transferência!",
+	"addon.copied_scrobble":
+		"URL de Scrobble copiado para a área de transferência!",
+	"addon.test_connection": "Testar Ligação",
+	"addon.test_ok": "Online • v{version} ({count} catálogos)",
+	"addon.test_fail": "Falha ao testar ligação",
+	"addon.install_stremio": "Instalar no Stremio (1-clique)",
+	"addon.open_browser": "Abrir Manifesto",
+	"addon.howto_title": "Como configurar na Android TV (NuvioTV):",
+	"addon.howto_step1":
+		"Abre o NuvioTV na Android TV e vai a Definições → Addons.",
+	"addon.howto_step2":
+		"Clica em Adicionar Addon por URL e cola o URL do Manifesto acima.",
+	"addon.howto_step3":
+		"Ativa os catálogos do Watcharr em Definições → Conteúdo e Descoberta → Reordenar Catálogos.",
+	"addon.regen_confirm":
+		"Tens a certeza que queres gerar uma nova chave? Todos os addons e integrações anteriores deixarão de funcionar.",
+	"addon.regen_success": "Nova chave de API gerada com sucesso!",
+	"addon.regen_error": "Erro ao gerar nova chave de API.",
+	"addon.regen_btn": "Regenerar Chave de Acesso",
+	"addon.load_key_error": "Não foi possível carregar a API Key do utilizador.",
 };

@@ -59,11 +59,23 @@ func (s *Service) Authenticate(token string) (uint, error) {
 }
 
 func (s *Service) GetManifest() ManifestResponse {
+	stdExtra := []Extra{
+		{Name: "skip"},
+		{Name: "genre"},
+		{Name: "search"},
+	}
+	stdSupported := []string{"skip", "genre", "search"}
+	commonGenres := []string{
+		"Action", "Adventure", "Animation", "Comedy", "Crime",
+		"Documentary", "Drama", "Fantasy", "Horror", "Mystery",
+		"Romance", "Science Fiction", "Thriller",
+	}
+
 	return ManifestResponse{
 		ID:          "com.watcharr.nuvio.addon",
 		Name:        "Watcharr",
-		Version:     "1.2.0",
-		Description: "Acede à tua biblioteca pessoal, séries a ver e filmes planeados do Watcharr diretamente na Android TV.",
+		Version:     "1.3.0",
+		Description: "Access your Watcharr personal library, watching series, planned movies, and scrobble progress on Android TV (NuvioTV & Stremio).",
 		Logo:        "https://raw.githubusercontent.com/sbondCo/Watcharr/main/docs/static/img/watcharr_logo.png",
 		Background:  "https://raw.githubusercontent.com/sbondCo/Watcharr/main/docs/static/img/preview.png",
 		Resources:   []string{"catalog", "meta"},
@@ -77,40 +89,62 @@ func (s *Service) GetManifest() ManifestResponse {
 			{
 				Type:           "series",
 				ID:             "watcharr_watching_series",
-				Name:           "Watcharr: Séries A Ver",
-				Extra:          []Extra{{Name: "skip"}},
-				ExtraSupported: []string{"skip"},
-				Genres:         []string{},
+				Name:           "Watcharr: Watching Series",
+				Extra:          stdExtra,
+				ExtraSupported: stdSupported,
+				Genres:         commonGenres,
 			},
 			{
 				Type:           "movie",
 				ID:             "watcharr_watching_movies",
-				Name:           "Watcharr: Filmes A Ver",
-				Extra:          []Extra{{Name: "skip"}},
-				ExtraSupported: []string{"skip"},
-				Genres:         []string{},
+				Name:           "Watcharr: Watching Movies",
+				Extra:          stdExtra,
+				ExtraSupported: stdSupported,
+				Genres:         commonGenres,
 			},
 			{
 				Type:           "series",
 				ID:             "watcharr_planned_series",
-				Name:           "Watcharr: Séries Para Ver",
-				Extra:          []Extra{{Name: "skip"}},
-				ExtraSupported: []string{"skip"},
-				Genres:         []string{},
+				Name:           "Watcharr: Planned Series",
+				Extra:          stdExtra,
+				ExtraSupported: stdSupported,
+				Genres:         commonGenres,
 			},
 			{
 				Type:           "movie",
 				ID:             "watcharr_planned_movies",
-				Name:           "Watcharr: Filmes Para Ver",
-				Extra:          []Extra{{Name: "skip"}},
-				ExtraSupported: []string{"skip"},
-				Genres:         []string{},
+				Name:           "Watcharr: Planned Movies",
+				Extra:          stdExtra,
+				ExtraSupported: stdSupported,
+				Genres:         commonGenres,
+			},
+			{
+				Type:           "series",
+				ID:             "watcharr_finished_series",
+				Name:           "Watcharr: Finished Series",
+				Extra:          stdExtra,
+				ExtraSupported: stdSupported,
+				Genres:         commonGenres,
+			},
+			{
+				Type:           "movie",
+				ID:             "watcharr_finished_movies",
+				Name:           "Watcharr: Finished Movies",
+				Extra:          stdExtra,
+				ExtraSupported: stdSupported,
+				Genres:         commonGenres,
 			},
 		},
 	}
 }
 
-func (s *Service) GetCatalog(userId uint, mediaType string, catalogId string, skip int) (CatalogResponse, error) {
+type CatalogOptions struct {
+	Skip   int
+	Genre  string
+	Search string
+}
+
+func (s *Service) GetCatalog(userId uint, mediaType string, catalogId string, opts CatalogOptions) (CatalogResponse, error) {
 	var status entity.WatchedStatus
 	var targetContentType entity.ContentType
 
@@ -127,6 +161,8 @@ func (s *Service) GetCatalog(userId uint, mediaType string, catalogId string, sk
 		status = entity.WATCHING
 	case "watcharr_planned_series", "watcharr_planned_movies":
 		status = entity.PLANNED
+	case "watcharr_finished_series", "watcharr_finished_movies":
+		status = entity.FINISHED
 	default:
 		return CatalogResponse{}, fmt.Errorf("unknown catalog id: %s", catalogId)
 	}
@@ -134,11 +170,19 @@ func (s *Service) GetCatalog(userId uint, mediaType string, catalogId string, sk
 	var items []entity.Watched
 	query := s.db.Model(&entity.Watched{}).
 		Preload("Content").
-		Where("user_id = ? AND status = ?", userId, status).
-		Order("updated_at DESC")
+		Joins("JOIN contents ON contents.id = watcheds.content_id").
+		Where("watcheds.user_id = ? AND watcheds.status = ? AND contents.type = ?", userId, status, targetContentType)
 
-	if skip > 0 {
-		query = query.Offset(skip)
+	if opts.Genre != "" {
+		query = query.Where("LOWER(contents.genres) LIKE ?", "%"+strings.ToLower(opts.Genre)+"%")
+	}
+	if opts.Search != "" {
+		query = query.Where("LOWER(contents.title) LIKE ?", "%"+strings.ToLower(opts.Search)+"%")
+	}
+
+	query = query.Order("watcheds.updated_at DESC")
+	if opts.Skip > 0 {
+		query = query.Offset(opts.Skip)
 	}
 
 	err := query.Limit(50).Find(&items).Error
@@ -146,9 +190,9 @@ func (s *Service) GetCatalog(userId uint, mediaType string, catalogId string, sk
 		return CatalogResponse{}, err
 	}
 
-	metas := make([]MetaPreview, 0)
+	metas := make([]MetaPreview, 0, len(items))
 	for _, item := range items {
-		if item.Content == nil || item.Content.Type != targetContentType {
+		if item.Content == nil {
 			continue
 		}
 
@@ -216,10 +260,40 @@ func (s *Service) GetMeta(userId uint, mediaType string, id string) (MetaDetailR
 
 	err := query.First(&content).Error
 	if err != nil {
-		return MetaDetailResponse{}, err
+		if errors.Is(err, gorm.ErrRecordNotFound) && s.tmdb != nil && tmdbId > 0 {
+			if mediaType == "movie" {
+				if m, mErr := s.tmdb.MovieDetails(tmdb.MovieDetailsOptions{ID: strconv.Itoa(tmdbId)}); mErr == nil {
+					content.TmdbID = m.ID
+					content.Title = m.Title
+					content.Overview = m.Overview
+					content.PosterPath = m.PosterPath
+					content.BackdropPath = m.BackdropPath
+					content.VoteAverage = m.VoteAverage
+					content.Runtime = uint32(m.Runtime)
+					content.Type = entity.MOVIE
+					err = nil
+				}
+			} else {
+				if sh, shErr := s.tmdb.ShowDetails(tmdb.ShowDetailsOptions{ID: strconv.Itoa(tmdbId)}); shErr == nil {
+					content.TmdbID = sh.ID
+					content.Title = sh.Name
+					content.Overview = sh.Overview
+					content.PosterPath = sh.PosterPath
+					content.BackdropPath = sh.BackdropPath
+					content.VoteAverage = sh.VoteAverage
+					content.NumberOfSeasons = uint32(sh.NumberOfSeasons)
+					content.Type = entity.SHOW
+					err = nil
+				}
+			}
+		}
+		if err != nil {
+			return MetaDetailResponse{}, err
+		}
 	}
 
 	poster := integration.BuildPosterURL(content.PosterPath)
+	backdrop := integration.BuildPosterURL(content.BackdropPath)
 	var relYear string
 	if content.ReleaseDate != nil {
 		relYear = strconv.Itoa(content.ReleaseDate.Year())
@@ -235,6 +309,11 @@ func (s *Service) GetMeta(userId uint, mediaType string, id string) (MetaDetailR
 		}
 	}
 
+	var runtimeStr string
+	if content.Runtime > 0 {
+		runtimeStr = fmt.Sprintf("%d min", content.Runtime)
+	}
+
 	stremioId := id
 	meta := MetaDetail{
 		ID:          stremioId,
@@ -242,31 +321,72 @@ func (s *Service) GetMeta(userId uint, mediaType string, id string) (MetaDetailR
 		Name:        content.Title,
 		Genres:      genres,
 		Poster:      poster,
+		Background:  backdrop,
 		Description: content.Overview,
 		ReleaseInfo: relYear,
+		Runtime:     runtimeStr,
 		ImdbRating:  fmt.Sprintf("%.1f", content.VoteAverage),
 	}
 
-	// If series, populate video entries
+	// If series, populate real episode entries from TMDB (with graceful fallback)
 	if (mediaType == "series" || mediaType == "tv" || mediaType == "show") && content.Type == entity.SHOW {
-		var videos []Video
-		for sNum := 1; sNum <= int(content.NumberOfSeasons); sNum++ {
-			// Estimate episodes or fallback to standard 24 if seasons not cached
-			maxEps := 24
-			for epNum := 1; epNum <= maxEps; epNum++ {
-				epId := fmt.Sprintf("%s:%d:%d", stremioId, sNum, epNum)
+		meta.Videos = s.buildSeriesVideos(stremioId, content.TmdbID, int(content.NumberOfSeasons))
+	}
+
+	return MetaDetailResponse{Meta: meta}, nil
+}
+
+func (s *Service) buildSeriesVideos(stremioId string, tmdbId int, numSeasons int) []Video {
+	if numSeasons <= 0 {
+		numSeasons = 1
+	}
+	if numSeasons > 50 {
+		numSeasons = 50
+	}
+
+	var videos []Video
+	if s.tmdb != nil && tmdbId > 0 {
+		tmdbIdStr := strconv.Itoa(tmdbId)
+		for sNum := 1; sNum <= numSeasons; sNum++ {
+			sd, err := s.tmdb.SeasonDetails(tmdbIdStr, strconv.Itoa(sNum))
+			if err != nil || len(sd.Episodes) == 0 {
+				continue
+			}
+			for _, ep := range sd.Episodes {
+				released := ""
+				if ep.AirDate != "" {
+					released = ep.AirDate + "T00:00:00.000Z"
+				}
+				thumb := ""
+				if ep.StillPath != "" {
+					thumb = "https://image.tmdb.org/t/p/w500" + ep.StillPath
+				}
 				videos = append(videos, Video{
-					ID:      epId,
-					Title:   fmt.Sprintf("Episódio %d", epNum),
+					ID:        fmt.Sprintf("%s:%d:%d", stremioId, ep.SeasonNumber, ep.EpisodeNumber),
+					Title:     ep.Name,
+					Season:    ep.SeasonNumber,
+					Episode:   ep.EpisodeNumber,
+					Released:  released,
+					Thumbnail: thumb,
+					Overview:  ep.Overview,
+				})
+			}
+		}
+	}
+
+	if len(videos) == 0 {
+		for sNum := 1; sNum <= numSeasons; sNum++ {
+			for epNum := 1; epNum <= 24; epNum++ {
+				videos = append(videos, Video{
+					ID:      fmt.Sprintf("%s:%d:%d", stremioId, sNum, epNum),
+					Title:   fmt.Sprintf("Episode %d", epNum),
 					Season:  sNum,
 					Episode: epNum,
 				})
 			}
 		}
-		meta.Videos = videos
 	}
-
-	return MetaDetailResponse{Meta: meta}, nil
+	return videos
 }
 
 func (s *Service) HandleScrobble(userId uint, p ScrobblePayload) error {
@@ -279,9 +399,11 @@ func (s *Service) HandleScrobble(userId uint, p ScrobblePayload) error {
 		"episode", p.EpisodeNumber,
 		"progress", p.Progress)
 
-	// We trigger watched status when progress is >= 80% or event is "stop" with progress >= 80%
-	if p.Progress < 80.0 && p.Event != "stop" {
-		slog.Debug("Addon Scrobble: Progress under 80%, not marking watched yet", "progress", p.Progress)
+	isStartOrInProgress := p.Event == "start" || (p.Progress >= 5.0 && p.Progress < 80.0)
+	isCompleted := p.Progress >= 80.0
+
+	if !isStartOrInProgress && !isCompleted {
+		slog.Debug("Addon Scrobble: Progress too low, ignoring", "progress", p.Progress)
 		return nil
 	}
 
@@ -296,48 +418,70 @@ func (s *Service) HandleScrobble(userId uint, p ScrobblePayload) error {
 		return errors.New("scrobble missing tmdbId and imdbId")
 	}
 
-	if err := query.First(&content).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) && p.TmdbID > 0 {
-			// Content might not be cached locally yet, let's cache it via tmdb
+	var watched entity.Watched
+	contentErr := query.First(&content).Error
+	if contentErr != nil {
+		if errors.Is(contentErr, gorm.ErrRecordNotFound) && p.TmdbID > 0 {
 			supportedMedia := util.SupportedMediaMovie
+			initialStatus := entity.WATCHING
 			if p.MediaType == "series" || p.MediaType == "tv" {
 				supportedMedia = util.SupportedMediaShow
+			} else if isCompleted {
+				initialStatus = entity.FINISHED
 			}
-			// Attempt to add watched
-			_, addErr := s.watchedService.AddWatched(userId, domain.WatchedAddRequest{
-				Status:      entity.FINISHED,
+			created, addErr := s.watchedService.AddWatched(userId, domain.WatchedAddRequest{
+				Status:      initialStatus,
 				ContentType: supportedMedia,
 				TMDBID:      p.TmdbID,
 			}, domain.WatchedAddExtraProps{})
-			return addErr
+			if addErr != nil {
+				return addErr
+			}
+			watched = created
+			if err := s.db.Model(&entity.Content{}).Where("id = ?", watched.ContentID).First(&content).Error; err != nil {
+				return nil
+			}
+		} else {
+			return contentErr
 		}
-		return err
+	} else {
+		// 2. Find existing watched record for user
+		err := s.db.Model(&entity.Watched{}).
+			Where("user_id = ? AND content_id = ?", userId, content.ID).
+			First(&watched).Error
+
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			supportedMedia := util.SupportedMediaMovie
+			initialStatus := entity.WATCHING
+			if content.Type == entity.SHOW {
+				supportedMedia = util.SupportedMediaShow
+			} else if isCompleted {
+				initialStatus = entity.FINISHED
+			}
+
+			createdWatched, addErr := s.watchedService.AddWatched(userId, domain.WatchedAddRequest{
+				Status:      initialStatus,
+				ContentType: supportedMedia,
+				TMDBID:      content.TmdbID,
+			}, domain.WatchedAddExtraProps{})
+			if addErr != nil {
+				return addErr
+			}
+			watched = createdWatched
+		} else if err != nil {
+			return err
+		}
 	}
 
-	// 2. Find existing watched record for user
-	var watched entity.Watched
-	err := s.db.Model(&entity.Watched{}).
-		Where("user_id = ? AND content_id = ?", userId, content.ID).
-		First(&watched).Error
-
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		// Create new watched item
-		supportedMedia := util.SupportedMediaMovie
-		status := entity.FINISHED
-		if content.Type == entity.SHOW {
-			supportedMedia = util.SupportedMediaShow
-			status = entity.WATCHING
+	// If playback just started / in progress (<80%), ensure PLANNED items move to WATCHING
+	if !isCompleted {
+		if watched.Status == entity.PLANNED {
+			_, upErr := s.watchedService.UpdateWatched(userId, watched.ID, domain.WatchedUpdateRequest{
+				Status: entity.WATCHING,
+			})
+			return upErr
 		}
-
-		createdWatched, addErr := s.watchedService.AddWatched(userId, domain.WatchedAddRequest{
-			Status:      status,
-			ContentType: supportedMedia,
-			TMDBID:      content.TmdbID,
-		}, domain.WatchedAddExtraProps{})
-		if addErr != nil {
-			return addErr
-		}
-		watched = createdWatched
+		return nil
 	}
 
 	// 3. Mark Movie as Finished

@@ -267,6 +267,38 @@ export const en = {
 	"gaming.completion_100_desc": "All trophies",
 	"gaming.completion_dropped": "Dropped",
 	"gaming.completion_dropped_desc": "Paused or abandoned",
+
+	"addon.modal_title": "Watcharr Addon for Android TV (NuvioTV & Stremio)",
+	"addon.modal_desc":
+		"Sync your library, catalogs, and episode progress directly on Android TV",
+	"addon.badge": "NATIVE & SELF-HOSTED",
+	"addon.banner_desc":
+		"Watcharr acts as an official NuvioTV & Stremio addon. Your watching, planned, and finished catalogs plus scrobble progress sync in real time with your server.",
+	"addon.manifest_label": "Manifest URL (Catalogs & Metadata):",
+	"addon.scrobble_label": "Scrobble Webhook URL (Playback Sync):",
+	"addon.loading_key": "Loading key...",
+	"addon.copy": "Copy",
+	"addon.copied": "Copied!",
+	"addon.copied_manifest": "Addon Manifest URL copied to clipboard!",
+	"addon.copied_scrobble": "Scrobble URL copied to clipboard!",
+	"addon.test_connection": "Test Connection",
+	"addon.test_ok": "Online • v{version} ({count} catalogs)",
+	"addon.test_fail": "Connection test failed",
+	"addon.install_stremio": "Install in Stremio (1-click)",
+	"addon.open_browser": "Open Manifest",
+	"addon.howto_title": "How to set up on Android TV (NuvioTV):",
+	"addon.howto_step1":
+		"Open NuvioTV on Android TV and go to Settings → Addons.",
+	"addon.howto_step2":
+		"Click Add Addon by URL and paste the Manifest URL above.",
+	"addon.howto_step3":
+		"Enable the Watcharr catalogs in Settings → Content & Discovery → Reorder Catalogs.",
+	"addon.regen_confirm":
+		"Are you sure you want to regenerate your API key? Existing addon URLs will stop working.",
+	"addon.regen_success": "New API key generated successfully!",
+	"addon.regen_error": "Failed to generate new API key.",
+	"addon.regen_btn": "Regenerate Access Key",
+	"addon.load_key_error": "Could not load user API key.",
 } as const;
 
 export type TranslationKey = keyof typeof en;

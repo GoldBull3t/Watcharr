@@ -4,6 +4,7 @@
 	import Icon from "$lib/Icon.svelte";
 	import { notify } from "$lib/util/notify";
 	import { req } from "$lib/util/api";
+	import { t } from "@/lib/i18n";
 
 	interface Props {
 		open: boolean;
@@ -14,12 +15,21 @@
 		apiKey: string;
 	}
 
+	interface ManifestPreview {
+		version?: string;
+		catalogs?: unknown[];
+	}
+
 	let { open = $bindable(false), onClose }: Props = $props();
 
 	let apiKey = $state<string>("");
 	let loading = $state<boolean>(true);
 	let copied = $state<boolean>(false);
+	let copiedScrobble = $state<boolean>(false);
 	let hostUrl = $state<string>("");
+	let testing = $state<boolean>(false);
+	let testResult = $state<string>("");
+	let testError = $state<boolean>(false);
 
 	onMount(async () => {
 		hostUrl = window.location.origin;
@@ -34,9 +44,9 @@
 				apiKey = res.apiKey;
 			}
 		} catch (err) {
-			console.error("Falha ao obter API Key:", err);
+			console.error("Failed to load API Key:", err);
 			notify({
-				text: "Não foi possível carregar a API Key do utilizador.",
+				text: t("addon.load_key_error"),
 				type: "error",
 			});
 		} finally {
@@ -45,25 +55,22 @@
 	}
 
 	async function regenerateApiKey() {
-		if (
-			!confirm(
-				"Tens a certeza que queres gerar uma nova chave? Todos os addons e integrações anteriores deixarão de funcionar.",
-			)
-		) {
+		if (!confirm(t("addon.regen_confirm"))) {
 			return;
 		}
 		loading = true;
+		testResult = "";
 		try {
 			const res = await req.post<ApiKeyResponse>("/user/api-key/regenerate");
 			if (res && res.apiKey) {
 				apiKey = res.apiKey;
 				notify({
-					text: "Nova chave de API gerada com sucesso!",
+					text: t("addon.regen_success"),
 					type: "success",
 				});
 			}
-		} catch (err) {
-			notify({ text: "Erro ao gerar nova chave de API.", type: "error" });
+		} catch {
+			notify({ text: t("addon.regen_error"), type: "error" });
 		} finally {
 			loading = false;
 		}
@@ -71,6 +78,10 @@
 
 	let addonManifestUrl = $derived(
 		apiKey ? `${hostUrl}/api/addon/${apiKey}/manifest.json` : "",
+	);
+
+	let addonScrobbleUrl = $derived(
+		apiKey ? `${hostUrl}/api/addon/${apiKey}/scrobble` : "",
 	);
 
 	let stremioUrl = $derived(
@@ -84,54 +95,83 @@
 		navigator.clipboard.writeText(addonManifestUrl);
 		copied = true;
 		notify({
-			text: "URL do Addon copiado para a área de transferência!",
+			text: t("addon.copied_manifest"),
 			type: "success",
 		});
 		setTimeout(() => {
 			copied = false;
 		}, 3000);
 	}
+
+	function copyScrobbleUrl() {
+		if (!addonScrobbleUrl) return;
+		navigator.clipboard.writeText(addonScrobbleUrl);
+		copiedScrobble = true;
+		notify({
+			text: t("addon.copied_scrobble"),
+			type: "success",
+		});
+		setTimeout(() => {
+			copiedScrobble = false;
+		}, 3000);
+	}
+
+	async function testConnection() {
+		if (!apiKey || testing) return;
+		testing = true;
+		testResult = "";
+		testError = false;
+		try {
+			const res = await req.get<ManifestPreview>(
+				`/addon/${apiKey}/manifest.json`,
+			);
+			const ver = res?.version || "1.3.0";
+			const count = Array.isArray(res?.catalogs) ? res.catalogs.length : 0;
+			testResult = t("addon.test_ok", { version: ver, count });
+		} catch {
+			testError = true;
+			testResult = t("addon.test_fail");
+		} finally {
+			testing = false;
+		}
+	}
 </script>
 
 {#if open}
 	<Modal
-		title="Addon Watcharr para Android TV (NuvioTV & Stremio)"
-		desc="Sincroniza a tua biblioteca e progresso de episódios diretamente na Android TV"
-		maxWidth="620px"
+		title={t("addon.modal_title")}
+		desc={t("addon.modal_desc")}
+		{onClose}
+		maxWidth="640px"
 	>
 		<div class="addon-modal-content">
 			<div class="banner">
-				<div class="badge">NATIVO & SEM SERVIÇOS PAGOS</div>
-				<p class="desc">
-					O Watcharr atua como um Addon oficial compatível com <strong
-						>NuvioTV</strong
-					>
-					e <strong>Stremio</strong>. As tuas séries a ver, filmes planeados e
-					episódios sincronizam em tempo real entre a tua TV e o teu servidor.
-				</p>
+				<div class="badge">{t("addon.badge")}</div>
+				<p class="desc">{t("addon.banner_desc")}</p>
 			</div>
 
 			<div class="catalogs-preview">
-				<span class="catalogs-title">Catálogos Sincronizados:</span>
+				<span class="catalogs-title"
+					>6 Catalogs (Watching • Planned • Finished):</span
+				>
 				<div class="tags-row">
-					<span class="tag">🎬 Séries A Ver</span>
-					<span class="tag">🍿 Filmes A Ver</span>
-					<span class="tag">⏳ Séries Para Ver</span>
-					<span class="tag">📋 Filmes Para Ver</span>
+					<span class="tag">🎬 {t("status.watching")}</span>
+					<span class="tag">⏳ {t("status.planned")}</span>
+					<span class="tag">✅ {t("status.finished")}</span>
 				</div>
 			</div>
 
 			<div class="section">
-				<label class="label" for="addon-url-input"
-					>URL de Instalação do Addon:</label
-				>
+				<label class="label" for="addon-url-input">
+					{t("addon.manifest_label")}
+				</label>
 				<div class="url-row">
 					<input
 						id="addon-url-input"
 						class="url-input"
 						type="text"
 						readonly
-						value={loading ? "A carregar chave..." : addonManifestUrl}
+						value={loading ? t("addon.loading_key") : addonManifestUrl}
 					/>
 					<button
 						class="copy-btn"
@@ -140,7 +180,7 @@
 						type="button"
 					>
 						<Icon i={copied ? "check" : "document"} wh={16} />
-						{copied ? "Copiado!" : "Copiar"}
+						{copied ? t("addon.copied") : t("addon.copy")}
 					</button>
 				</div>
 				{#if addonManifestUrl}
@@ -152,33 +192,60 @@
 							rel="noopener noreferrer"
 						>
 							<Icon i="website" wh={13} />
-							Testar no Browser
+							{t("addon.open_browser")}
 						</a>
 						<a class="sub-link" href={stremioUrl}>
 							<Icon i="play" wh={13} />
-							Instalar no Stremio (1-clique)
+							{t("addon.install_stremio")}
 						</a>
+						<button
+							type="button"
+							class="sub-link test-conn-btn"
+							onclick={testConnection}
+							disabled={testing || !apiKey}
+						>
+							<Icon i="check" wh={13} />
+							{t("addon.test_connection")}
+						</button>
+					</div>
+				{/if}
+				{#if testResult}
+					<div class="test-status" class:is-error={testError}>
+						{testResult}
 					</div>
 				{/if}
 			</div>
 
+			<div class="section">
+				<label class="label" for="addon-scrobble-input">
+					{t("addon.scrobble_label")}
+				</label>
+				<div class="url-row">
+					<input
+						id="addon-scrobble-input"
+						class="url-input"
+						type="text"
+						readonly
+						value={loading ? t("addon.loading_key") : addonScrobbleUrl}
+					/>
+					<button
+						class="copy-btn"
+						onclick={copyScrobbleUrl}
+						disabled={loading || !apiKey}
+						type="button"
+					>
+						<Icon i={copiedScrobble ? "check" : "document"} wh={16} />
+						{copiedScrobble ? t("addon.copied") : t("addon.copy")}
+					</button>
+				</div>
+			</div>
+
 			<div class="instructions-card">
-				<h4>Como configurar na Android TV (NuvioTV):</h4>
+				<h4>{t("addon.howto_title")}</h4>
 				<ol>
-					<li>
-						Abre o <strong>NuvioTV</strong> na Android TV e vai a
-						<strong>Definições &rarr; Addons</strong> (ou cola na interface web do
-						Nuvio no telemóvel).
-					</li>
-					<li>
-						Clica em <strong>Adicionar Addon por URL</strong> e cola o link acima.
-					</li>
-					<li>
-						Em <strong
-							>Definições &rarr; Conteúdo e Descoberta &rarr; Reordenar
-							Catálogos</strong
-						>, ativa os catálogos do Watcharr para a Página Inicial.
-					</li>
+					<li>{t("addon.howto_step1")}</li>
+					<li>{t("addon.howto_step2")}</li>
+					<li>{t("addon.howto_step3")}</li>
 				</ol>
 			</div>
 
@@ -190,10 +257,10 @@
 					type="button"
 				>
 					<Icon i="refresh" wh={14} />
-					Regenerar Chave de Acesso
+					{t("addon.regen_btn")}
 				</button>
 				<button class="close-btn" onclick={onClose} type="button">
-					Fechar
+					{t("action.close")}
 				</button>
 			</div>
 		</div>
@@ -358,10 +425,6 @@
 		color: var(--text-muted);
 	}
 
-	.instructions-card li strong {
-		color: var(--text-color);
-	}
-
 	.actions-row {
 		display: flex;
 		justify-content: space-between;
@@ -395,5 +458,24 @@
 		padding: 6px 16px;
 		font-size: 13px;
 		cursor: pointer;
+	}
+
+	.test-conn-btn {
+		background: transparent;
+		border: none;
+		cursor: pointer;
+		padding: 0;
+		font-family: inherit;
+	}
+
+	.test-status {
+		margin-top: 8px;
+		font-size: 12px;
+		font-weight: 600;
+		color: #10b981;
+	}
+
+	.test-status.is-error {
+		color: #ef4444;
 	}
 </style>
