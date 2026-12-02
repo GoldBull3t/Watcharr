@@ -252,20 +252,20 @@
 				<!-- Navigation Chevrons (Hover) -->
 				{#if spotlightItems.length > 1}
 					<button
+						type="button"
 						class="nav-arrow prev"
 						onclick={prevSlide}
 						aria-label={t("dashboard.spotlight_prev")}
 					>
-						<span class="arrow-rotate-left">
-							<Icon i="arrow" wh={16} />
-						</span>
+						<Icon i="chevron" wh={18} facing="left" />
 					</button>
 					<button
+						type="button"
 						class="nav-arrow next"
 						onclick={nextSlide}
 						aria-label={t("dashboard.spotlight_next")}
 					>
-						<Icon i="arrow" wh={16} />
+						<Icon i="chevron" wh={18} facing="right" />
 					</button>
 				{/if}
 
@@ -483,8 +483,8 @@
 	.stage-content {
 		position: relative;
 		z-index: 2;
-		padding: 32px 42px;
-		max-width: 620px;
+		padding: 32px 64px;
+		max-width: 660px;
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
@@ -682,11 +682,6 @@
 
 		&.next {
 			right: 14px;
-		}
-
-		.arrow-rotate-left {
-			display: inline-flex;
-			transform: rotate(180deg);
 		}
 
 		@media (max-width: 600px) {
