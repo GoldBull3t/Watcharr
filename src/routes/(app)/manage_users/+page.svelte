@@ -260,9 +260,9 @@
 		letter-spacing: 0.04em;
 
 		&.role-admin {
-			background: rgba(99, 102, 241, 0.15);
-			color: #a5b4fc;
-			border: 1px solid rgba(99, 102, 241, 0.3);
+			background: rgba(245, 158, 11, 0.15);
+			color: #fbbf24;
+			border: 1px solid rgba(245, 158, 11, 0.35);
 		}
 
 		&.role-user {

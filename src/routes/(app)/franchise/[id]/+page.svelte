@@ -7,6 +7,9 @@
 	import FranchiseTimeline from "@/lib/franchise/FranchiseTimeline.svelte";
 	import MediaDetailSkeleton from "@/lib/content/MediaDetailSkeleton.svelte";
 	import Icon from "@/lib/Icon.svelte";
+	import { i18n } from "@/lib/i18n";
+
+	let isPt = $derived(i18n.currentLocale === "pt");
 
 	let franchiseId = $derived(page.params.id);
 	let activeOrder = $state<"timeline" | "release">("timeline");
@@ -62,7 +65,11 @@
 
 <svelte:head>
 	<title
-		>{roadmap ? `${roadmap.name} • Linha Cronológica` : "Franquia"} | Watcharr</title
+		>{roadmap
+			? `${roadmap.name} • ${isPt ? "Linha Cronológica" : "Timeline"}`
+			: isPt
+				? "Franquia"
+				: "Franchise"} | Watcharr</title
 	>
 </svelte:head>
 
@@ -74,7 +81,7 @@
 			onclick={() => window.history.back()}
 		>
 			<span class="back-arrow">←</span>
-			<span>Voltar</span>
+			<span>{isPt ? "Voltar" : "Back"}</span>
 		</button>
 	</div>
 
@@ -83,7 +90,9 @@
 	{:else if error}
 		<div class="error-state">
 			<Error
-				pretty="Falha ao carregar linha cronológica"
+				pretty={isPt
+					? "Falha ao carregar linha cronológica"
+					: "Failed to load franchise timeline"}
 				{error}
 				onRetry={() => {
 					loadRoadmap(activeOrder);
@@ -113,8 +122,11 @@
 
 				<div class="hero-text">
 					<div class="hero-badges">
-						<span class="badge cosmic-badge">🌌 Saga & Universo</span>
-						<span class="badge stats-badge">{roadmap.totalItems} Produções</span
+						<span class="badge cosmic-badge"
+							>🌌 {isPt ? "Saga & Universo" : "Saga & Universe"}</span
+						>
+						<span class="badge stats-badge"
+							>{roadmap.totalItems} {isPt ? "Produções" : "Titles"}</span
 						>
 						{#if roadmap.watchedCount > 0}
 							<span
@@ -122,7 +134,8 @@
 								class:completed={roadmap.percentWatched === 100}
 							>
 								<Icon i="check" wh={13} />
-								{roadmap.watchedCount} / {roadmap.totalItems} Vistos ({roadmap.percentWatched}%)
+								{roadmap.watchedCount} / {roadmap.totalItems}
+								{isPt ? "Vistos" : "Watched"} ({roadmap.percentWatched}%)
 							</span>
 						{/if}
 					</div>

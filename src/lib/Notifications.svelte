@@ -91,13 +91,13 @@
 			align-items: center;
 			min-width: 280px;
 			max-width: 520px;
-			color: #f8fafc;
-			background-color: rgba(13, 17, 28, 0.95);
+			color: $text-color;
+			background-color: var(--glass-modal-bg, rgba(13, 17, 28, 0.95));
 			border-radius: 14px;
-			border: 1px solid rgba(255, 255, 255, 0.12);
+			border: 1px solid var(--card-border, rgba(255, 255, 255, 0.12));
 			box-shadow:
-				0 16px 36px -4px rgba(0, 0, 0, 0.7),
-				0 0 24px rgba(99, 102, 241, 0.14);
+				0 16px 36px -4px rgba(0, 0, 0, 0.45),
+				0 0 24px rgba(245, 158, 11, 0.12);
 			backdrop-filter: blur(20px) saturate(180%);
 			-webkit-backdrop-filter: blur(20px) saturate(180%);
 			animation: toastSlideUp 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;

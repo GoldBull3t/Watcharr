@@ -3,6 +3,7 @@
 	import tooltip from "../actions/tooltip";
 	import { req } from "../util/api";
 	import { notify } from "../util/notify";
+	import { i18n } from "@/lib/i18n";
 	import type { CancellationInfo, CancellationStatus } from "@/types";
 
 	interface Props {
@@ -21,11 +22,31 @@
 		cancellation?.status ?? "unknown",
 	);
 
+	function localizedBadgeText(
+		raw: string | undefined,
+		enFallback: string,
+	): string {
+		if (!raw) return enFallback;
+		if (i18n.currentLocale === "pt") return raw;
+		const ptToEn: Record<string, string> = {
+			"História Concluída": "Story Concluded",
+			"Hiato Prolongado (+2 anos)": "Extended Hiatus (+2 yrs)",
+			"Em Exibição": "Returning Series",
+			"Cancelada sem Desfecho": "Canceled on Cliffhanger",
+			"Cancelada pela Produção": "Canceled by Network",
+			Cancelada: "Canceled",
+		};
+		return ptToEn[raw] ?? raw;
+	}
+
 	const badgeConfig = $derived.by(() => {
 		switch (activeStatus) {
 			case "cliffhanger":
 				return {
-					label: cancellation?.badgeText || "Cancelada sem Desfecho",
+					label: localizedBadgeText(
+						cancellation?.badgeText,
+						"Canceled on Cliffhanger",
+					),
 					type: "cliffhanger",
 					icon: "close-circle" as const,
 					bg: "rgba(225, 29, 72, 0.2)",
@@ -34,7 +55,7 @@
 				};
 			case "canceled":
 				return {
-					label: cancellation?.badgeText || "Cancelada",
+					label: localizedBadgeText(cancellation?.badgeText, "Canceled"),
 					type: "canceled",
 					icon: "close-circle" as const,
 					bg: "rgba(239, 68, 68, 0.16)",
@@ -43,7 +64,10 @@
 				};
 			case "hiatus":
 				return {
-					label: cancellation?.badgeText || "Extended Hiatus (+2 yrs)",
+					label: localizedBadgeText(
+						cancellation?.badgeText,
+						"Extended Hiatus (+2 yrs)",
+					),
 					type: "hiatus",
 					icon: "clock" as const,
 					bg: "rgba(245, 158, 11, 0.18)",
@@ -52,7 +76,10 @@
 				};
 			case "concluded":
 				return {
-					label: cancellation?.badgeText || "Story Concluded",
+					label: localizedBadgeText(
+						cancellation?.badgeText,
+						"Story Concluded",
+					),
 					type: "concluded",
 					icon: "check" as const,
 					bg: "rgba(16, 185, 129, 0.18)",
@@ -61,7 +88,10 @@
 				};
 			case "returning":
 				return {
-					label: cancellation?.badgeText || "Returning Series",
+					label: localizedBadgeText(
+						cancellation?.badgeText,
+						"Returning Series",
+					),
 					type: "returning",
 					icon: undefined,
 					bg: "rgba(99, 102, 241, 0.14)",

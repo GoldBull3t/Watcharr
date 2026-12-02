@@ -121,7 +121,7 @@
 		max-width: 480px;
 		width: 100%;
 		text-align: center;
-		background: rgba(16, 21, 30, 0.75);
+		background: var(--glass-card-bg, rgba(16, 21, 30, 0.75));
 		border: 1px solid var(--card-border, rgba(255, 255, 255, 0.08));
 		border-radius: 18px;
 		box-shadow: 0 16px 40px -8px rgba(0, 0, 0, 0.45);

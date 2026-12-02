@@ -69,6 +69,7 @@
 </script>
 
 <div
+	title={onMultiDiscover ? t("discover.select_type_first") : undefined}
 	use:tooltip={{
 		text: t("discover.select_type_first"),
 		pos: "left",

@@ -12,10 +12,10 @@
 
 <style lang="scss">
 	div {
-		display: flex;
-		flex-flow: row;
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
 		gap: 12px;
 		margin-top: 15px;
-		flex-wrap: wrap;
+		width: 100%;
 	}
 </style>

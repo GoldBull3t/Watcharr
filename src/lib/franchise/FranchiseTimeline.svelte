@@ -4,6 +4,9 @@
 	import Icon from "@/lib/Icon.svelte";
 	import { flip } from "svelte/animate";
 	import { fade } from "svelte/transition";
+	import { i18n } from "@/lib/i18n";
+
+	let isPt = $derived(i18n.currentLocale === "pt");
 
 	interface Props {
 		roadmap: FranchiseRoadmap;
@@ -59,7 +62,8 @@
 				<span class="roadmap-title">{roadmap.name}</span>
 				<div class="progress-pill">
 					<span class="progress-nums"
-						>{roadmap.watchedCount} / {roadmap.totalItems} vistos</span
+						>{roadmap.watchedCount} / {roadmap.totalItems}
+						{isPt ? "vistos" : "watched"}</span
 					>
 					<span class="progress-pct">({roadmap.percentWatched}%)</span>
 				</div>
@@ -68,7 +72,9 @@
 			<!-- Visual progress bar -->
 			<div
 				class="progress-track"
-				title={`${roadmap.percentWatched}% concluído`}
+				title={isPt
+					? `${roadmap.percentWatched}% concluído`
+					: `${roadmap.percentWatched}% completed`}
 			>
 				<div
 					class="progress-fill"
@@ -80,13 +86,13 @@
 				{#if roadmap.nextUpItem}
 					<button class="next-up-btn" onclick={scrollToNextUp}>
 						<span class="fire-icon">🔥</span>
-						<span class="next-label">A Seguir:</span>
+						<span class="next-label">{isPt ? "A Seguir:" : "Up Next:"}</span>
 						<strong class="next-title">{roadmap.nextUpItem.title}</strong>
 					</button>
 				{:else if roadmap.watchedCount === roadmap.totalItems && roadmap.totalItems > 0}
 					<div class="all-done-pill">
 						<Icon i="check" wh={14} />
-						<span>Franquia Concluída!</span>
+						<span>{isPt ? "Franquia Concluída!" : "Franchise Completed!"}</span>
 					</div>
 				{/if}
 			</div>
@@ -95,7 +101,11 @@
 
 	<!-- Controls & Mode Switcher Bar -->
 	<div class="timeline-controls-bar">
-		<div class="mode-switcher" role="group" aria-label="Modo de Ordenação">
+		<div
+			class="mode-switcher"
+			role="group"
+			aria-label={isPt ? "Modo de Ordenação" : "Sort Order"}
+		>
 			<button
 				type="button"
 				class="mode-btn"
@@ -103,7 +113,9 @@
 				onclick={() => handleOrderSwitch("timeline")}
 			>
 				<Icon i="clock" wh={16} />
-				<span>Ordem Cronológica (Lore)</span>
+				<span
+					>{isPt ? "Ordem Cronológica (Lore)" : "Chronological (Lore)"}</span
+				>
 			</button>
 			<button
 				type="button"
@@ -112,7 +124,7 @@
 				onclick={() => handleOrderSwitch("release")}
 			>
 				<Icon i="calendar" wh={16} />
-				<span>Ordem de Lançamento</span>
+				<span>{isPt ? "Ordem de Lançamento" : "Release Order"}</span>
 			</button>
 		</div>
 
@@ -125,7 +137,7 @@
 					class:active={selectedPhase === "all"}
 					onclick={() => (selectedPhase = "all")}
 				>
-					Todos ({roadmap.items.length})
+					{isPt ? "Todos" : "All"} ({roadmap.items.length})
 				</button>
 				{#each allPhases as phase}
 					<button
@@ -204,7 +216,13 @@
 						{/if}
 
 						<div class="type-pill" class:tv-pill={item.type === "tv"}>
-							{item.type === "tv" ? "SÉRIE" : "FILME"}
+							{item.type === "tv"
+								? isPt
+									? "SÉRIE"
+									: "TV"
+								: isPt
+									? "FILME"
+									: "MOVIE"}
 						</div>
 					</div>
 
@@ -422,6 +440,7 @@
 		border-radius: 8px;
 		font-size: 0.88rem;
 		font-weight: 600;
+		white-space: nowrap;
 		cursor: pointer;
 		transition: all 0.2s ease;
 

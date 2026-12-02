@@ -89,6 +89,8 @@
 
 	let statusTab: "all" | "movie" | "tv" | "game" = $state("all");
 	let activityPeriodTab: "month" | "year" = $state("month");
+	let activeProfileTab: "overview" | "settings" = $state("overview");
+	let isPt = $derived(i18n.currentLocale === "pt");
 
 	async function wipeAllLibrary() {
 		isWipingLibrary = true;
@@ -107,7 +109,11 @@
 			getProfilePromise = getProfile();
 		} catch (err) {
 			console.error("Failed to wipe library:", err);
-			notify({ id: nid, text: "Falha ao limpar biblioteca.", type: "error" });
+			notify({
+				id: nid,
+				text: isPt ? "Falha ao limpar biblioteca." : "Failed to clear library.",
+				type: "error",
+			});
 		} finally {
 			isWipingLibrary = false;
 		}
@@ -301,7 +307,33 @@
 			</div>
 		</section>
 
+		<div class="profile-tabs-bar" role="tablist" aria-label="Profile sections">
+			<button
+				type="button"
+				role="tab"
+				aria-selected={activeProfileTab === "overview"}
+				class="profile-tab-btn"
+				class:active={activeProfileTab === "overview"}
+				onclick={() => (activeProfileTab = "overview")}
+			>
+				<Icon i="reel" wh={15} />
+				<span>{isPt ? "Resumo & Estatísticas" : "Overview & Stats"}</span>
+			</button>
+			<button
+				type="button"
+				role="tab"
+				aria-selected={activeProfileTab === "settings"}
+				class="profile-tab-btn"
+				class:active={activeProfileTab === "settings"}
+				onclick={() => (activeProfileTab = "settings")}
+			>
+				<Icon i="compass" wh={15} />
+				<span>{isPt ? "Definições & Integrações" : "Settings & Integrations"}</span>
+			</button>
+		</div>
+
 		<!-- Statistics Section -->
+		{#if activeProfileTab === "overview"}
 		<section class="stats-section">
 			<div class="stats-header-row">
 				<h3 class="section-heading">
@@ -798,8 +830,10 @@
 				/>
 			{/await}
 		</section>
+		{/if}
 
 		<!-- Settings & Preferences Section -->
+		{#if activeProfileTab === "settings"}
 		<section class="settings-container">
 			<h3 class="section-heading">
 				<Icon i="compass" wh={18} />
@@ -1018,15 +1052,17 @@
 					<div>
 						<h4 class="card-title">Calendar & Release Webhooks</h4>
 						<p class="card-desc">
-							Recebe alertas matinais automáticos no Discord, Slack ou Ntfy
-							quando estrearem episódios ou filmes da tua biblioteca.
+							{isPt
+								? "Recebe alertas matinais automáticos no Discord, Slack ou Ntfy quando estrearem episódios ou filmes da tua biblioteca."
+								: "Receive automatic morning alerts on Discord, Slack, or Ntfy when episodes or movies in your library premiere."}
 						</p>
 					</div>
 					<button
 						class="btn-action primary-accent"
 						onclick={() => (calendarWebhookModalOpen = true)}
 					>
-						<Icon i="notifications" wh={16} /> Configurar Webhook
+						<Icon i="notifications" wh={16} />
+						{isPt ? "Configurar Webhook" : "Configure Webhook"}
 					</button>
 				</div>
 			</div>
@@ -1039,24 +1075,25 @@
 							class="card-title-row"
 							style="display: flex; align-items: center; gap: 8px;"
 						>
-							<h4 class="card-title">Android TV & NuvioTV Addon</h4>
+							<h4 class="card-title">Android TV & NuvioTV / Stremio Addon</h4>
 							<span
 								class="status-badge live"
-								style="background: rgba(99, 102, 241, 0.2); color: #818cf8; border: 1px solid rgba(99, 102, 241, 0.4); font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px;"
-								>NATIVO</span
+								style="background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px;"
+								>{isPt ? "NATIVO" : "NATIVE"}</span
 							>
 						</div>
 						<p class="card-desc">
-							Acede à tua biblioteca do Watcharr na Android TV sem instalar apps
-							extras. Suporta sincronização automática de episódios e filmes
-							vistos.
+							{isPt
+								? "Acede à tua biblioteca do Watcharr na Android TV sem instalar apps extras. Suporta sincronização automática de episódios e filmes vistos."
+								: "Access your Watcharr library on Android TV & Stremio with automatic scrobble sync for episodes and movies."}
 						</p>
 					</div>
 					<button
 						class="btn-action primary-accent"
 						onclick={() => (nuvioModalOpen = true)}
 					>
-						<Icon i="tv" wh={16} /> Configurar Addon TV
+						<Icon i="tv" wh={16} />
+						{isPt ? "Configurar Addon TV" : "Configure TV Addon"}
 					</button>
 				</div>
 			</div>
@@ -1103,9 +1140,12 @@
 						<button
 							class="btn-action"
 							onclick={() => (backupModalOpen = true)}
-							title="Gerir cópias de segurança e recuperação de desastres"
+							title={isPt
+								? "Gerir cópias de segurança e recuperação de desastres"
+								: "Manage backups and disaster recovery"}
 						>
-							<Icon i="database" wh={16} /> Backups & Restauro
+							<Icon i="database" wh={16} />
+							{isPt ? "Backups & Restauro" : "Backups & Restore"}
 						</button>
 					{/if}
 					{#if user?.type === UserType.Watcharr}
@@ -1140,7 +1180,9 @@
 					<button
 						class="btn-action"
 						onclick={() => (steamSyncModalOpen = true)}
-						title="Sincronizar horas jogadas da Steam (Gaming 2.0)"
+						title={isPt
+							? "Sincronizar horas jogadas da Steam (Gaming 2.0)"
+							: "Sync Steam playtime hours (Gaming 2.0)"}
 					>
 						<Icon i="gamepad" wh={16} /> Steam Sync
 					</button>
@@ -1161,7 +1203,9 @@
 					<button
 						class="btn-action danger"
 						onclick={() => (clearLibraryModalOpen = true)}
-						title="Apagar todos os itens da biblioteca para testes"
+						title={isPt
+							? "Apagar todos os itens da biblioteca"
+							: "Delete all items from your library"}
 					>
 						<Icon i="trash" wh={16} />
 						{t("profile.clear_library")}
@@ -1202,8 +1246,10 @@
 			{/if}
 			{#if clearLibraryModalOpen}
 				<Modal
-					title="Limpar Biblioteca Inteira"
-					desc="Aviso: Esta ação irá apagar todos os filmes, séries, jogos e histórico de atividade da tua conta."
+					title={isPt ? "Limpar Biblioteca Inteira" : "Clear Entire Library"}
+					desc={isPt
+						? "Aviso: Esta ação irá apagar todos os filmes, séries, jogos e histórico de atividade da tua conta."
+						: "Warning: This will permanently delete all movies, shows, games, and activity history from your account."}
 					onClose={() => {
 						if (!isWipingLibrary) clearLibraryModalOpen = false;
 					}}
@@ -1211,9 +1257,9 @@
 				>
 					<div class="wipe-modal-body">
 						<p>
-							Tens a certeza absoluta de que desejas apagar todos os itens
-							registados? Isto deixará a tua biblioteca completamente vazia para
-							poderes testar uma importação nova do zero.
+							{isPt
+								? "Tens a certeza absoluta de que desejas apagar todos os itens registados? Isto deixará a tua biblioteca completamente vazia."
+								: "Are you sure you want to delete all tracked items? This will leave your library completely empty."}
 						</p>
 						<div class="wipe-modal-actions">
 							<button
@@ -1221,7 +1267,7 @@
 								onclick={() => (clearLibraryModalOpen = false)}
 								disabled={isWipingLibrary}
 							>
-								Cancelar
+								{t("action.cancel")}
 							</button>
 							<button
 								class="btn-modal-danger"
@@ -1229,9 +1275,10 @@
 								disabled={isWipingLibrary}
 							>
 								{#if isWipingLibrary}
-									<SpinnerTiny /> A apagar...
+									<SpinnerTiny /> {isPt ? "A apagar..." : "Deleting..."}
 								{:else}
-									<Icon i="trash" wh={14} /> Sim, Apagar Tudo
+									<Icon i="trash" wh={14} />
+									{isPt ? "Sim, Apagar Tudo" : "Yes, Delete All"}
 								{/if}
 							</button>
 						</div>
@@ -1257,6 +1304,7 @@
 				onClose={() => (nuvioModalOpen = false)}
 			/>
 		</section>
+		{/if}
 	</div>
 </div>
 
@@ -1284,6 +1332,45 @@
 		font-weight: 700;
 		color: $text-color;
 		margin: 0;
+	}
+
+	.profile-tabs-bar {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		padding: 4px;
+		border-radius: 12px;
+		background: var(--glass-surface-bg, rgba(18, 23, 33, 0.75));
+		border: 1px solid var(--card-border, rgba(255, 255, 255, 0.08));
+		width: fit-content;
+		max-width: 100%;
+		flex-wrap: wrap;
+
+		.profile-tab-btn {
+			display: inline-flex;
+			align-items: center;
+			gap: 8px;
+			padding: 8px 16px;
+			border-radius: 8px;
+			border: none;
+			background: transparent;
+			color: $text-color-accent;
+			font-size: 13.5px;
+			font-weight: 600;
+			cursor: pointer;
+			transition: all 150ms ease;
+
+			&:hover:not(.active) {
+				color: $text-color;
+				background: rgba(255, 255, 255, 0.05);
+			}
+
+			&.active {
+				background: #f59e0b;
+				color: #0b0e14;
+				box-shadow: 0 2px 10px rgba(245, 158, 11, 0.3);
+			}
+		}
 	}
 
 	.profile-hero-card {

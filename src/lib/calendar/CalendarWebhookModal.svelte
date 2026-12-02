@@ -7,6 +7,9 @@
 	import { req, updateUserSetting } from "@/lib/util/api";
 	import { notify } from "@/lib/util/notify";
 	import { ReqerError } from "@/lib/util/fetch";
+	import { i18n } from "@/lib/i18n";
+
+	let isPt = $derived(i18n.currentLocale === "pt");
 
 	interface Props {
 		open?: boolean;
@@ -84,7 +87,9 @@
 		if (!target) {
 			notify({
 				type: "error",
-				text: "Por favor insere um Webhook URL antes de testar.",
+				text: isPt
+					? "Por favor insere um Webhook URL antes de testar."
+					: "Please enter a Webhook URL before testing.",
 				time: 4000,
 			});
 			return;
@@ -102,17 +107,23 @@
 
 			statusMessage = {
 				type: "success",
-				text: res.message || "Notificação de teste enviada com sucesso!",
+				text:
+					res.message ||
+					(isPt
+						? "Notificação de teste enviada com sucesso!"
+						: "Test notification sent successfully!"),
 			};
 			notify({
 				type: "success",
-				text: "Teste enviado com sucesso!",
+				text: isPt ? "Teste enviado com sucesso!" : "Test sent successfully!",
 				time: 4000,
 			});
 		} catch (err) {
 			const errMsg = ReqerError.getMsg(
 				err,
-				"Falha ao enviar notificação de teste.",
+				isPt
+					? "Falha ao enviar notificação de teste."
+					: "Failed to send test notification.",
 			);
 			statusMessage = {
 				type: "error",
@@ -133,7 +144,9 @@
 		if (!target) {
 			notify({
 				type: "error",
-				text: "Configura primeiro o Webhook URL.",
+				text: isPt
+					? "Configura primeiro o Webhook URL."
+					: "Please configure a Webhook URL first.",
 				time: 4000,
 			});
 			return;
@@ -153,8 +166,12 @@
 			const count = res.count ?? 0;
 			const msg =
 				count > 0
-					? `Sucesso! ${count} lançamento(s) de hoje enviado(s) para o webhook!`
-					: "Nenhuma estreia encontrada na tua biblioteca para o dia de hoje.";
+					? isPt
+						? `Sucesso! ${count} lançamento(s) de hoje enviado(s) para o webhook!`
+						: `Success! Sent ${count} release(s) from today to the webhook!`
+					: isPt
+						? "Nenhuma estreia encontrada na tua biblioteca para o dia de hoje."
+						: "No releases found in your library for today.";
 
 			statusMessage = {
 				type: "success",
@@ -168,7 +185,9 @@
 		} catch (err) {
 			const errMsg = ReqerError.getMsg(
 				err,
-				"Falha ao verificar/enviar lançamentos.",
+				isPt
+					? "Falha ao verificar/enviar lançamentos."
+					: "Failed to check/send releases.",
 			);
 			statusMessage = {
 				type: "error",
@@ -187,8 +206,10 @@
 
 {#if open}
 	<Modal
-		title="Notificações do Calendário Webhook"
-		desc="Recebe alertas automáticos de novos episódios e estreias da tua lista no Discord, Slack ou Ntfy."
+		title={isPt ? "Notificações do Calendário Webhook" : "Calendar Webhook Alerts"}
+		desc={isPt
+			? "Recebe alertas automáticos de novos episódios e estreias da tua lista no Discord, Slack ou Ntfy."
+			: "Receive automatic alerts for new episodes and premieres from your library on Discord, Slack, or Ntfy."}
 		onClose={handleClose}
 		maxWidth="640px"
 	>
@@ -196,10 +217,15 @@
 			<!-- Enable Toggle Row -->
 			<div class="setting-row">
 				<div class="setting-info">
-					<span class="setting-title">Alertas Automáticos Diários</span>
+					<span class="setting-title"
+						>{isPt
+							? "Alertas Automáticos Diários"
+							: "Daily Automatic Alerts"}</span
+					>
 					<span class="setting-desc">
-						O Watcharr verifica todas as manhãs se há episódios ou filmes a
-						estrear hoje na tua biblioteca e envia uma notificação.
+						{isPt
+							? "O Watcharr verifica todas as manhãs se há episódios ou filmes a estrear hoje na tua biblioteca e envia uma notificação."
+							: "Watcharr checks every morning for episodes or movies airing today in your library and sends a notification."}
 					</span>
 				</div>
 				<Checkbox
@@ -236,15 +262,23 @@
 					/>
 				</div>
 				<span class="field-hint">
-					No Discord: vai a <strong
-						>Definições do Servidor &gt; Integrações &gt; Webhooks</strong
-					> e copia o URL do webhook.
+					{#if isPt}
+						No Discord: vai a <strong
+							>Definições do Servidor &gt; Integrações &gt; Webhooks</strong
+						> e copia o URL do webhook.
+					{:else}
+						On Discord: go to <strong
+							>Server Settings &gt; Integrations &gt; Webhooks</strong
+						> and copy the webhook URL.
+					{/if}
 				</span>
 			</div>
 
 			<!-- Scope Filter -->
 			<div class="field-block">
-				<span class="field-label">Notificar sobre:</span>
+				<span class="field-label"
+					>{isPt ? "Notificar sobre:" : "Notify about:"}</span
+				>
 				<div class="filter-chips">
 					<button
 						type="button"
@@ -252,7 +286,7 @@
 						class:active={filterType === "all"}
 						onclick={() => handleFilterChange("all")}
 					>
-						Filmes & Séries
+						{isPt ? "Filmes & Séries" : "Movies & TV"}
 					</button>
 					<button
 						type="button"
@@ -260,7 +294,7 @@
 						class:active={filterType === "tv"}
 						onclick={() => handleFilterChange("tv")}
 					>
-						Apenas Séries / Episódios
+						{isPt ? "Apenas Séries / Episódios" : "TV Shows / Episodes Only"}
 					</button>
 					<button
 						type="button"
@@ -268,7 +302,7 @@
 						class:active={filterType === "movie"}
 						onclick={() => handleFilterChange("movie")}
 					>
-						Apenas Filmes
+						{isPt ? "Apenas Filmes" : "Movies Only"}
 					</button>
 				</div>
 			</div>
@@ -294,10 +328,10 @@
 				>
 					{#if isTesting}
 						<SpinnerTiny />
-						<span>A testar...</span>
+						<span>{isPt ? "A testar..." : "Testing..."}</span>
 					{:else}
 						<Icon i="sparkles" wh={16} />
-						<span>Testar Webhook</span>
+						<span>{isPt ? "Testar Webhook" : "Test Webhook"}</span>
 					{/if}
 				</button>
 
@@ -309,10 +343,10 @@
 				>
 					{#if isSending}
 						<SpinnerTiny />
-						<span>A verificar...</span>
+						<span>{isPt ? "A verificar..." : "Checking..."}</span>
 					{:else}
 						<Icon i="calendar" wh={16} />
-						<span>Enviar Estreias de Hoje</span>
+						<span>{isPt ? "Enviar Estreias de Hoje" : "Send Today's Releases"}</span>
 					{/if}
 				</button>
 			</div>

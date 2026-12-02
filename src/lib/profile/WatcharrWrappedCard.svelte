@@ -1,6 +1,9 @@
 <script lang="ts">
 	import type { Profile } from "@/types";
 	import Icon from "@/lib/Icon.svelte";
+	import { i18n } from "@/lib/i18n";
+
+	let isPt = $derived(i18n.currentLocale === "pt");
 
 	interface Props {
 		profile: Profile;
@@ -45,40 +48,48 @@
 		list.push({
 			id: "cinephile",
 			icon: "🍿",
-			title: "Cinéfilo Ativo",
-			desc: `${profile.moviesWatched}/25 filmes vistos`,
+			title: isPt ? "Cinéfilo Ativo" : "Active Cinephile",
+			desc: isPt
+				? `${profile.moviesWatched}/25 filmes vistos`
+				: `${profile.moviesWatched}/25 movies watched`,
 			unlocked: profile.moviesWatched >= 25,
 		});
 
 		list.push({
 			id: "binger",
 			icon: "📺",
-			title: "Mestre das Maratonas",
-			desc: `${profile.episodesWatched}/50 episódios vistos`,
+			title: isPt ? "Mestre das Maratonas" : "Binge Master",
+			desc: isPt
+				? `${profile.episodesWatched}/50 episódios vistos`
+				: `${profile.episodesWatched}/50 episodes watched`,
 			unlocked: profile.episodesWatched >= 50,
 		});
 
 		list.push({
 			id: "gamer",
 			icon: "🎮",
-			title: "Gamer Consagrado",
-			desc: `${totalGamingHours.toFixed(0)}/20 horas jogadas`,
+			title: isPt ? "Gamer Consagrado" : "Dedicated Gamer",
+			desc: isPt
+				? `${totalGamingHours.toFixed(0)}/20 horas jogadas`
+				: `${totalGamingHours.toFixed(0)}/20 hours played`,
 			unlocked: totalGamingHours >= 20 || profile.gamesPlayed >= 5,
 		});
 
 		list.push({
 			id: "critic",
 			icon: "⭐",
-			title: "Crítico Exigente",
-			desc: `${profile.ratingStats?.count || 0}/15 avaliações dadas`,
+			title: isPt ? "Crítico Exigente" : "Sharp Critic",
+			desc: isPt
+				? `${profile.ratingStats?.count || 0}/15 avaliações dadas`
+				: `${profile.ratingStats?.count || 0}/15 ratings given`,
 			unlocked: (profile.ratingStats?.count || 0) >= 15,
 		});
 
 		list.push({
 			id: "collector",
 			icon: "🏆",
-			title: "Grande Colecionador",
-			desc: "Biblioteca com +50 títulos",
+			title: isPt ? "Grande Colecionador" : "Grand Collector",
+			desc: isPt ? "Biblioteca com +50 títulos" : "Library with 50+ titles",
 			unlocked:
 				profile.moviesWatched + profile.showsWatched + profile.gamesPlayed >=
 				50,
@@ -124,7 +135,9 @@
 				<span class="matrix-val">
 					<strong>{runtimeDays}</strong>d <strong>{runtimeHours}</strong>h
 				</span>
-				<span class="matrix-label">Tempo em Filmes e Séries</span>
+				<span class="matrix-label"
+					>{isPt ? "Tempo em Filmes e Séries" : "Movies & TV Watch Time"}</span
+				>
 			</div>
 		</div>
 
@@ -137,7 +150,10 @@
 				<span class="matrix-val">
 					<strong>{totalGamingHours.toFixed(1)}</strong>h
 				</span>
-				<span class="matrix-label">{profile.gamesPlayed} jogos terminados</span>
+				<span class="matrix-label"
+					>{profile.gamesPlayed}
+					{isPt ? "jogos terminados" : "games played"}</span
+				>
 			</div>
 		</div>
 
@@ -148,11 +164,13 @@
 			</div>
 			<div class="matrix-data">
 				<span class="matrix-val">
-					<strong>{profile.moviesWatched}</strong> filmes •
+					<strong>{profile.moviesWatched}</strong>
+					{isPt ? "filmes" : "movies"} •
 					<strong>{profile.episodesWatched}</strong> eps
 				</span>
 				<span class="matrix-label"
-					>{profile.showsWatched} séries concluídas</span
+					>{profile.showsWatched}
+					{isPt ? "séries concluídas" : "shows completed"}</span
 				>
 			</div>
 		</div>
@@ -171,7 +189,9 @@
 					> ★
 				</span>
 				<span class="matrix-label"
-					>Nota Média ({profile.ratingStats?.count || 0} avaliações)</span
+					>{isPt ? "Nota Média" : "Average Rating"} ({profile.ratingStats
+						?.count || 0}
+					{isPt ? "avaliações" : "ratings"})</span
 				>
 			</div>
 		</div>
@@ -179,7 +199,9 @@
 
 	<!-- Badges & Achievements Bar -->
 	<div class="badges-shelf">
-		<h5 class="shelf-title">Conquistas Desbloqueadas:</h5>
+		<h5 class="shelf-title">
+			{isPt ? "Conquistas Desbloqueadas:" : "Unlocked Achievements:"}
+		</h5>
 		<div class="badges-row">
 			{#each badges as badge (badge.id)}
 				<div

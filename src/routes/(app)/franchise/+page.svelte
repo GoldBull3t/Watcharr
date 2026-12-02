@@ -3,8 +3,10 @@
 	import { req } from "@/lib/util/api";
 	import type { FranchiseSummary } from "@/types";
 	import Icon from "@/lib/Icon.svelte";
-	import { t } from "@/lib/i18n";
+	import { t, i18n } from "@/lib/i18n";
 	import { onMount } from "svelte";
+
+	let isPt = $derived(i18n.currentLocale === "pt");
 
 	let franchises = $state<FranchiseSummary[]>([]);
 	let loading = $state(true);
@@ -206,14 +208,18 @@
 			<Icon i="close-circle" wh={32} />
 			<p>{error}</p>
 			<button type="button" class="retry-btn" onclick={loadFranchises}
-				>Tentar Novamente</button
+				>{isPt ? "Tentar Novamente" : "Try Again"}</button
 			>
 		</div>
 	{:else if filteredFranchises.length === 0}
 		<div class="empty-wrap">
 			<Icon i="reel" wh={42} />
-			<h3>Nenhuma saga encontrada</h3>
-			<p>Tenta ajustar os termos de pesquisa ou os filtros selecionados.</p>
+			<h3>{isPt ? "Nenhuma saga encontrada" : "No franchises found"}</h3>
+			<p>
+				{isPt
+					? "Tenta ajustar os termos de pesquisa ou os filtros selecionados."
+					: "Try adjusting your search query or selected filters."}
+			</p>
 			{#if searchQuery || activeFilter !== "all"}
 				<button
 					type="button"
@@ -223,19 +229,27 @@
 						activeFilter = "all";
 					}}
 				>
-					Repor Filtros
+					{isPt ? "Repor Filtros" : "Reset Filters"}
 				</button>
 			{/if}
 		</div>
 	{:else}
 		<div class="franchise-grid">
 			{#each filteredFranchises as f (f.id)}
-				<a
-					href={resolve(`/franchise/${f.id}`)}
-					class="franchise-card"
-					style={`--card-bg-image: url('https://image.tmdb.org/t/p/w780${f.backdropPath || f.posterPath || ""}');`}
-				>
-					<div class="card-bg"></div>
+				{@const bgPath = f.backdropPath || f.posterPath}
+				<a href={resolve(`/franchise/${f.id}`)} class="franchise-card">
+					<div class="card-bg">
+						{#if bgPath}
+							<img
+								src={`https://image.tmdb.org/t/p/w780${bgPath}`}
+								alt=""
+								loading="lazy"
+								onerror={(e) => {
+									(e.currentTarget as HTMLImageElement).style.display = "none";
+								}}
+							/>
+						{/if}
+					</div>
 					<div class="card-overlay"></div>
 
 					<div class="card-body">
@@ -248,15 +262,15 @@
 							{#if f.watchedCount === f.totalItems && f.totalItems > 0}
 								<span class="status-badge complete">
 									<Icon i="check" wh={12} />
-									Completa
+									{isPt ? "Completa" : "Completed"}
 								</span>
 							{:else if f.watchedCount > 0}
 								<span class="status-badge progress">
-									{f.watchedCount}/{f.totalItems} Vistos
+									{f.watchedCount}/{f.totalItems} {isPt ? "Vistos" : "Watched"}
 								</span>
 							{:else}
 								<span class="status-badge unwatched">
-									{f.totalItems} Títulos
+									{f.totalItems} {isPt ? "Títulos" : "Titles"}
 								</span>
 							{/if}
 						</div>
@@ -322,7 +336,7 @@
 		font-weight: 600;
 		text-transform: uppercase;
 		letter-spacing: 0.6px;
-		color: #a5b4fc;
+		color: #fbbf24;
 		background: rgba(99, 102, 241, 0.18);
 		padding: 4px 12px;
 		border-radius: 20px;
@@ -401,7 +415,7 @@
 		transition: border-color 0.2s;
 
 		&:focus-within {
-			border-color: #818cf8;
+			border-color: #fbbf24;
 			background: rgba(255, 255, 255, 0.08);
 		}
 
@@ -503,11 +517,16 @@
 	.card-bg {
 		position: absolute;
 		inset: 0;
-		background-image: var(--card-bg-image);
-		background-size: cover;
-		background-position: center;
+		background: linear-gradient(135deg, #1b2336 0%, #101520 55%, #0b0e14 100%);
 		transition: transform 0.4s ease-out;
 		z-index: 1;
+
+		img {
+			width: 100%;
+			height: 100%;
+			object-fit: cover;
+			display: block;
+		}
 	}
 
 	.card-overlay {
@@ -571,7 +590,7 @@
 
 		&.progress {
 			background: rgba(99, 102, 241, 0.24);
-			color: #a5b4fc;
+			color: #fbbf24;
 			border: 1px solid rgba(165, 180, 252, 0.4);
 		}
 
@@ -626,7 +645,7 @@
 
 	.progress-fill {
 		height: 100%;
-		background: #6366f1;
+		background: #f59e0b;
 		border-radius: 6px;
 		transition: width 0.3s ease;
 
