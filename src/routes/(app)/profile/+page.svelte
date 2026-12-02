@@ -38,6 +38,7 @@
 	import SpinnerTiny from "@/lib/SpinnerTiny.svelte";
 	import { t, i18n } from "@/lib/i18n";
 	import WatcharrWrappedCard from "@/lib/profile/WatcharrWrappedCard.svelte";
+	import GamingBacklogCard from "@/lib/profile/GamingBacklogCard.svelte";
 	import GenreDonutChart from "@/lib/profile/GenreDonutChart.svelte";
 	import BackupManagementModal from "@/lib/profile/BackupManagementModal.svelte";
 	import ActivityWebhookModal from "@/lib/profile/ActivityWebhookModal.svelte";
@@ -387,6 +388,10 @@
 						</div>
 					</div>
 				</div>
+
+				{#if store.serverFeatures?.games}
+					<GamingBacklogCard />
+				{/if}
 
 				<!-- Partial History Transparency Notice -->
 				{#if profile.hasPartialHistory}

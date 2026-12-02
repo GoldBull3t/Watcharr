@@ -3,6 +3,7 @@
 	import { req } from "@/lib/util/api";
 	import type { FranchiseSummary } from "@/types";
 	import Icon from "@/lib/Icon.svelte";
+	import { t } from "@/lib/i18n";
 	import { onMount } from "svelte";
 
 	let franchises = $state<FranchiseSummary[]>([]);
@@ -21,7 +22,7 @@
 			franchises = data || [];
 		} catch (err: any) {
 			console.error("Failed to load franchises:", err);
-			error = err?.message || "Erro ao carregar lista de franquias.";
+			error = err?.message || t("franchise.load_error");
 		} finally {
 			loading = false;
 		}
@@ -87,7 +88,7 @@
 </script>
 
 <svelte:head>
-	<title>Sagas & Franquias | Watcharr</title>
+	<title>{t("franchise.page_title")}</title>
 </svelte:head>
 
 <div class="franchises-container">
@@ -96,34 +97,33 @@
 		<div class="hero-content">
 			<div class="badge-pill">
 				<Icon i="reel" wh={14} />
-				<span>Coleções & Sagas TMDB</span>
+				<span>{t("franchise.badge")}</span>
 			</div>
-			<h1 class="hero-title">Sagas & Linhas Cronológicas</h1>
+			<h1 class="hero-title">{t("franchise.title")}</h1>
 			<p class="hero-subtitle">
-				Acompanha as maiores sagas do cinema e televisão, descobre a ordem
-				cronológica correta e vê o teu progresso em tempo real.
+				{t("franchise.subtitle")}
 			</p>
 
 			{#if !loading && franchises.length > 0}
 				<div class="stats-ribbon">
 					<div class="stat-pill">
 						<span class="stat-val">{totalFranchises}</span>
-						<span class="stat-lbl">Franquias</span>
+						<span class="stat-lbl">{t("franchise.stat_franchises")}</span>
 					</div>
 					<div class="stat-sep">•</div>
 					<div class="stat-pill">
 						<span class="stat-val highlight">{completedFranchises}</span>
-						<span class="stat-lbl">Completas</span>
+						<span class="stat-lbl">{t("franchise.stat_completed")}</span>
 					</div>
 					<div class="stat-sep">•</div>
 					<div class="stat-pill">
 						<span class="stat-val">{inProgressFranchises}</span>
-						<span class="stat-lbl">Em Progresso</span>
+						<span class="stat-lbl">{t("franchise.stat_in_progress")}</span>
 					</div>
 					<div class="stat-sep">•</div>
 					<div class="stat-pill">
 						<span class="stat-val">{globalPct}%</span>
-						<span class="stat-lbl">Concluído</span>
+						<span class="stat-lbl">{t("franchise.stat_done")}</span>
 					</div>
 				</div>
 			{/if}
@@ -136,7 +136,7 @@
 			<Icon i="search" wh={16} />
 			<input
 				type="text"
-				placeholder="Pesquisar saga (ex: Marvel, Dune, Star Wars, Batman)..."
+				placeholder={t("franchise.search_placeholder")}
 				bind:value={searchQuery}
 			/>
 			{#if searchQuery}
@@ -156,28 +156,28 @@
 				class="tab {activeFilter === 'all' ? 'active' : ''}"
 				onclick={() => (activeFilter = "all")}
 			>
-				Todas ({totalFranchises})
+				{t("franchise.tab_all", { count: totalFranchises })}
 			</button>
 			<button
 				type="button"
 				class="tab {activeFilter === 'in_progress' ? 'active' : ''}"
 				onclick={() => (activeFilter = "in_progress")}
 			>
-				Em Progresso ({inProgressFranchises})
+				{t("franchise.tab_in_progress", { count: inProgressFranchises })}
 			</button>
 			<button
 				type="button"
 				class="tab {activeFilter === 'completed' ? 'active' : ''}"
 				onclick={() => (activeFilter = "completed")}
 			>
-				Completas ({completedFranchises})
+				{t("franchise.tab_completed", { count: completedFranchises })}
 			</button>
 			<button
 				type="button"
 				class="tab {activeFilter === 'unwatched' ? 'active' : ''}"
 				onclick={() => (activeFilter = "unwatched")}
 			>
-				Por Iniciar
+				{t("franchise.tab_unwatched")}
 			</button>
 		</div>
 	</div>

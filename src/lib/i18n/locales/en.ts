@@ -220,6 +220,11 @@ export const en = {
 	"discover.rating_all": "Any Rating",
 	"discover.rating_min": "{rating}+ ★",
 	"discover.reset_filters": "Reset",
+	"discover.my_services": "My Services",
+
+	"gaming.sessions_title": "Recent Play Sessions",
+	"gaming.backlog_title": "Gaming Backlog Burn-Down",
+	"gaming.backlog_hours": "{hours}h remaining across {count} games",
 
 	"calendar.page_title": "Release Calendar - Watcharr",
 	"calendar.title": "Release Calendar",
@@ -233,6 +238,8 @@ export const en = {
 	"calendar.scope_all": "All",
 	"calendar.active_only": "Watching Only",
 	"calendar.export_ics": "Export .ics",
+	"calendar.subscribe_ics": "iCal Feed",
+	"calendar.subscribe_ics_copied": "Live iCal subscription URL copied!",
 	"calendar.export_ics_empty": "No events in the current view to export.",
 	"calendar.export_ics_done": "Calendar exported (.ics)!",
 	"calendar.mark_watched": "Mark Watched",
@@ -340,6 +347,45 @@ export const en = {
 
 	"dashboard.other_statuses": "Other Statuses",
 	"dashboard.filter_by_title": "Filter library by title",
+
+	"search.placeholder": "Search movies, TV shows, games, people...",
+	"search.submit": "Search",
+	"search.recent_title": "Recent Searches",
+	"search.clear_history": "Clear history",
+	"search.remove_recent": "Remove search",
+	"search.results_for": "Results for",
+	"search.matches_loaded": "{count} matches loaded",
+
+	"franchise.page_title": "Sagas & Franchises | Watcharr",
+	"franchise.badge": "TMDB Collections & Sagas",
+	"franchise.title": "Sagas & Timelines",
+	"franchise.subtitle":
+		"Track major movie and TV universes, explore chronological order, and follow your real-time progress.",
+	"franchise.stat_franchises": "Franchises",
+	"franchise.stat_completed": "Completed",
+	"franchise.stat_in_progress": "In Progress",
+	"franchise.stat_done": "Done",
+	"franchise.search_placeholder":
+		"Search saga (e.g. Marvel, Dune, Star Wars, Batman)...",
+	"franchise.tab_all": "All ({count})",
+	"franchise.tab_in_progress": "In Progress ({count})",
+	"franchise.tab_completed": "Completed ({count})",
+	"franchise.tab_unwatched": "Unstarted",
+	"franchise.load_error": "Failed to load franchises list.",
+
+	"activity.log_rewatch": "+ Log Rewatch",
+	"activity.rewatch_note_placeholder": "Optional session note...",
+	"activity.rewatch_saved": "Rewatch logged!",
+	"activity.rewatch_failed": "Failed to log rewatch.",
+	"activity.rewatched_label": "Rewatched",
+
+	"smartlist.title": "Smart Lists",
+	"smartlist.save_placeholder": "Name this smart list...",
+	"smartlist.save_btn": "Save",
+	"smartlist.saved": "Smart list saved!",
+
+	"offline.queued": "Offline: change queued for sync",
+	"offline.synced": "Synced {count} offline changes!",
 } as const;
 
 export type TranslationKey = keyof typeof en;

@@ -132,6 +132,44 @@
 		},
 	]);
 
+	interface PlaySession {
+		date: string;
+		delta: number;
+		total: number;
+	}
+
+	let sessions = $state<PlaySession[]>([]);
+
+	$effect(() => {
+		const gid = game?.ids?.igdb;
+		if (!gid || typeof localStorage === "undefined") {
+			sessions = [];
+			return;
+		}
+		try {
+			const raw = localStorage.getItem(`watcharr_game_sessions_${gid}`);
+			sessions = raw ? JSON.parse(raw) : [];
+		} catch {
+			sessions = [];
+		}
+	});
+
+	function recordSession(delta: number, total: number) {
+		const gid = game?.ids?.igdb;
+		if (!gid || delta <= 0 || typeof localStorage === "undefined") return;
+		const next: PlaySession[] = [
+			{ date: new Date().toISOString(), delta, total },
+			...sessions,
+		].slice(0, 5);
+		sessions = next;
+		try {
+			localStorage.setItem(
+				`watcharr_game_sessions_${gid}`,
+				JSON.stringify(next),
+			);
+		} catch {}
+	}
+
 	async function adjustHours(delta: number) {
 		const base =
 			typeof watched?.hoursPlayed === "number" ? watched.hoursPlayed : 0;
@@ -139,7 +177,10 @@
 		hoursInput = next.toString();
 		isSavingHours = true;
 		try {
-			await onHoursChanged(next);
+			const ok = await onHoursChanged(next);
+			if (ok && delta > 0) {
+				recordSession(delta, next);
+			}
 		} finally {
 			isSavingHours = false;
 		}
@@ -262,6 +303,22 @@
 					+5h
 				</button>
 			</div>
+
+			{#if sessions.length > 0}
+				<div class="play-sessions-strip">
+					<span class="sessions-label">{t("gaming.sessions_title")}:</span>
+					<div class="sessions-pills">
+						{#each sessions as s (s.date)}
+							<span class="session-pill">
+								+{s.delta}h · {new Date(s.date).toLocaleDateString(undefined, {
+									day: "numeric",
+									month: "short",
+								})}
+							</span>
+						{/each}
+					</div>
+				</div>
+			{/if}
 		</div>
 
 		<!-- Time to Beat Comparison Bar -->
@@ -750,5 +807,35 @@
 				}
 			}
 		}
+	}
+
+	.play-sessions-strip {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px;
+		margin-top: 8px;
+	}
+
+	.sessions-label {
+		font-size: 11px;
+		font-weight: 600;
+		color: $text-muted;
+	}
+
+	.sessions-pills {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+	}
+
+	.session-pill {
+		font-size: 11px;
+		font-weight: 500;
+		padding: 2px 8px;
+		border-radius: $radius-full;
+		background: $accent-color;
+		border: 1px solid $card-border;
+		color: $text-color;
 	}
 </style>

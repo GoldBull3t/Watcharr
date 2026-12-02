@@ -8,13 +8,52 @@
 	} from "../util/helpers";
 	import ActivityEditor from "./ActivityEditor.svelte";
 	import ActivityIcon from "./ActivityIcon.svelte";
+	import { req } from "@/lib/util/api";
+	import { notify } from "@/lib/util/notify";
+	import { t } from "@/lib/i18n";
 
 	interface Props {
 		activity: Activity[] | undefined;
+		watchedId?: number;
 		onRemoved: (activity: Activity) => void;
 	}
 
-	let { activity = undefined, onRemoved }: Props = $props();
+	let {
+		activity = undefined,
+		watchedId = undefined,
+		onRemoved,
+	}: Props = $props();
+
+	let resolvedWatchedId = $derived(watchedId ?? activity?.[0]?.watchedId);
+	let rewatchFormOpen = $state(false);
+	let rewatchDate = $state(new Date().toISOString().slice(0, 10));
+	let rewatchNote = $state("");
+	let savingRewatch = $state(false);
+
+	async function submitRewatch(e: SubmitEvent) {
+		e.preventDefault();
+		if (!resolvedWatchedId || savingRewatch) return;
+		savingRewatch = true;
+		try {
+			const customDate = rewatchDate
+				? new Date(rewatchDate + "T12:00:00Z").toISOString()
+				: new Date().toISOString();
+			const created = await req.post<Activity>(
+				`/activity/${resolvedWatchedId}/rewatch`,
+				{ customDate, note: rewatchNote.trim() },
+			);
+			if (created) {
+				activity = activity ? [created, ...activity] : [created];
+			}
+			rewatchNote = "";
+			rewatchFormOpen = false;
+			notify({ type: "success", text: t("activity.rewatch_saved") });
+		} catch {
+			notify({ type: "error", text: t("activity.rewatch_failed") });
+		} finally {
+			savingRewatch = false;
+		}
+	}
 
 	let clickedActivity: Activity | undefined = $state();
 	let groupedActivities: { [index: string]: Activity[] } = $derived(
@@ -27,6 +66,8 @@
 		rating?: number;
 		season?: number;
 		episode?: number;
+		rewatch?: boolean;
+		note?: string;
 	}
 
 	function safeJsonParse(str: string | undefined): ActivityPayload | undefined {
@@ -84,6 +125,9 @@
 					let status = a.data;
 					if (a.data.startsWith("{")) {
 						const data = safeJsonParse(a.data);
+						if (data?.rewatch) {
+							return `${t("activity.rewatched_label")}${data.note ? ` — "${data.note}"` : ""}`;
+						}
 						if (data?.status) status = data.status;
 					}
 					return `Status Changed to ${toFullTitleCase(status)}`;
@@ -280,7 +324,29 @@
 	<div class="title">
 		<h2>Activity</h2>
 		<div class="act-count">{count}</div>
+		{#if resolvedWatchedId}
+			<button
+				type="button"
+				class="rewatch-toggle-btn"
+				onclick={() => (rewatchFormOpen = !rewatchFormOpen)}
+			>
+				{t("activity.log_rewatch")}
+			</button>
+		{/if}
 	</div>
+	{#if rewatchFormOpen && resolvedWatchedId}
+		<form class="rewatch-form" onsubmit={submitRewatch}>
+			<input type="date" bind:value={rewatchDate} required />
+			<input
+				type="text"
+				placeholder={t("activity.rewatch_note_placeholder")}
+				bind:value={rewatchNote}
+			/>
+			<button type="submit" disabled={savingRewatch}>
+				{t("action.save")}
+			</button>
+		</form>
+	{/if}
 	{#if groupedActivities && Object.keys(groupedActivities).length > 0}
 		<ul>
 			{#each Object.keys(groupedActivities) as k (k)}
@@ -464,6 +530,60 @@
 			font-size: 13.5px;
 			color: rgba(255, 255, 255, 0.45);
 			padding: 8px 0;
+		}
+	}
+
+	.rewatch-toggle-btn {
+		margin-left: auto;
+		padding: 5px 10px;
+		font-size: 12px;
+		font-weight: 600;
+		border-radius: $radius-sm;
+		border: 1px solid $card-border;
+		background: $accent-color;
+		color: $text-color;
+		cursor: pointer;
+		transition: border-color $transition-fast;
+
+		&:hover {
+			border-color: $brand-color;
+		}
+	}
+
+	.rewatch-form {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin: 10px 0 14px;
+		padding: 10px;
+		border-radius: $radius-md;
+		background: $accent-color;
+		border: 1px solid $card-border;
+
+		input[type="date"],
+		input[type="text"] {
+			background: $input-bg;
+			border: 1px solid $input-border;
+			border-radius: $radius-sm;
+			color: $text-color;
+			padding: 6px 10px;
+			font-size: 13px;
+		}
+
+		input[type="text"] {
+			flex: 1;
+			min-width: 160px;
+		}
+
+		button {
+			padding: 6px 12px;
+			border-radius: $radius-sm;
+			border: none;
+			background: $brand-color;
+			color: #0b0e14;
+			font-size: 13px;
+			font-weight: 600;
+			cursor: pointer;
 		}
 	}
 </style>

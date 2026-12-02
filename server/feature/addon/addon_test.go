@@ -20,7 +20,7 @@ func setupAddonTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
 	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
 	require.NoError(t, err)
-	require.NoError(t, db.AutoMigrate(&entity.Content{}, &entity.Watched{}))
+	require.NoError(t, db.AutoMigrate(&entity.Content{}, &entity.Watched{}, &entity.WatchedEpisode{}))
 	return db
 }
 
@@ -35,7 +35,7 @@ func TestGetManifest(t *testing.T) {
 	assert.Contains(t, m.Resources, "meta")
 	assert.Contains(t, m.Types, "movie")
 	assert.Contains(t, m.Types, "series")
-	assert.Equal(t, 6, len(m.Catalogs))
+	assert.Equal(t, 7, len(m.Catalogs))
 	assert.NotNil(t, m.BehaviorHints)
 
 	// Ensure each catalog strictly contains required Stremio fields & extras
@@ -143,5 +143,5 @@ func TestRouterRoutesRegistration(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Equal(t, "Watcharr", manifest.Name)
 	assert.Equal(t, "1.3.0", manifest.Version)
-	assert.Equal(t, 6, len(manifest.Catalogs))
+	assert.Equal(t, 7, len(manifest.Catalogs))
 }

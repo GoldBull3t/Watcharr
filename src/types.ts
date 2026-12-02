@@ -674,6 +674,7 @@ export interface DiscoverRequest extends PaginationParams {
 	genre?: string;
 	year?: string;
 	minRating?: number;
+	watchProviders?: string;
 }
 
 export interface PersonDetailsResponse {

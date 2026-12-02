@@ -79,7 +79,7 @@ func (s *Service) DiscoverMulti(
 }
 
 func hasCustomDiscoverFilters(r domain.DiscoverRequest) bool {
-	return r.Genre != "" || r.Year != "" || r.MinRating > 0
+	return r.Genre != "" || r.Year != "" || r.MinRating > 0 || r.WatchProviders != ""
 }
 
 func parseYearBounds(yearFilter string) (time.Time, time.Time) {
@@ -109,6 +109,10 @@ func buildDiscoverOptions(r domain.DiscoverRequest, meta domain.DiscoverRequestM
 	}
 	if r.MinRating > 0 {
 		base.VoteAverageMin = r.MinRating
+	}
+	if r.WatchProviders != "" {
+		base.WithWatchProviders = r.WatchProviders
+		base.WatchRegion = meta.Region
 	}
 	if base.ReleaseDateMin.IsZero() && base.ReleaseDateMax.IsZero() && r.Year != "" {
 		minD, maxD := parseYearBounds(r.Year)

@@ -25,6 +25,7 @@
 	import HandbookModal from "@/lib/handbook/HandbookModal.svelte";
 	import { t, i18n } from "@/lib/i18n";
 	import { toggleTheme } from "@/lib/util/theme";
+	import { flushOfflineQueue } from "@/lib/util/offlineQueue";
 
 	interface Props {
 		children?: import("svelte").Snippet;
@@ -381,12 +382,16 @@
 
 		const handleOnline = () => {
 			isOffline = false;
+			flushOfflineQueue();
 		};
 		const handleOffline = () => {
 			isOffline = true;
 		};
 		window.addEventListener("online", handleOnline);
 		window.addEventListener("offline", handleOffline);
+		if (!isOffline) {
+			flushOfflineQueue();
+		}
 
 		if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
 			navigator.serviceWorker

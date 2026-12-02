@@ -4,6 +4,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/sbondCo/Watcharr/activity"
@@ -28,8 +29,34 @@ func (r *Router) AddRoutes() {
 		Use(authmiddleware.AuthRequired(r.br.Cfg))
 
 	activity.GET(":watchedId", r.GetActivity)
+	activity.POST(":watchedId/rewatch", r.AddRewatch)
 	activity.PUT(":id", r.UpdateActivity)
 	activity.DELETE(":id", r.DeleteActivity)
+}
+
+type rewatchRequest struct {
+	CustomDate time.Time `json:"customDate"`
+	Note       string    `json:"note"`
+}
+
+func (r *Router) AddRewatch(c *gin.Context) {
+	watchedId, err := strconv.ParseUint(c.Param("watchedId"), 10, 32)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, router.ErrorResponse{Error: "invalid watched id"})
+		return
+	}
+	var body rewatchRequest
+	if err := c.ShouldBindJSON(&body); err != nil {
+		c.JSON(http.StatusBadRequest, router.ErrorResponse{Error: "invalid rewatch payload"})
+		return
+	}
+	userId := c.MustGet("userId").(uint)
+	act, err := activity.AddRewatch(r.br.DB, userId, uint(watchedId), body.CustomDate, body.Note)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, router.ErrorResponse{Error: err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, act)
 }
 
 func (r *Router) GetActivity(c *gin.Context) {

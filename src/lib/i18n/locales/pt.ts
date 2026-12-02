@@ -225,6 +225,11 @@ export const pt: Record<TranslationKey, string> = {
 	"discover.rating_all": "Qualquer Nota",
 	"discover.rating_min": "{rating}+ ★",
 	"discover.reset_filters": "Limpar",
+	"discover.my_services": "Meus Serviços",
+
+	"gaming.sessions_title": "Sessões Recentes",
+	"gaming.backlog_title": "Backlog de Jogos (Burn-Down)",
+	"gaming.backlog_hours": "{hours}h restantes em {count} jogos",
 
 	"calendar.page_title": "Calendário de Lançamentos - Watcharr",
 	"calendar.title": "Calendário de Lançamentos",
@@ -238,6 +243,8 @@ export const pt: Record<TranslationKey, string> = {
 	"calendar.scope_all": "Todos",
 	"calendar.active_only": "Só A Ver",
 	"calendar.export_ics": "Exportar .ics",
+	"calendar.subscribe_ics": "Subscrever iCal",
+	"calendar.subscribe_ics_copied": "URL de subscrição iCal copiado!",
 	"calendar.export_ics_empty": "Sem eventos na vista atual para exportar.",
 	"calendar.export_ics_done": "Calendário exportado (.ics)!",
 	"calendar.mark_watched": "Marcar Visto",
@@ -347,4 +354,43 @@ export const pt: Record<TranslationKey, string> = {
 
 	"dashboard.other_statuses": "Outros Estados",
 	"dashboard.filter_by_title": "Filtrar biblioteca por título",
+
+	"search.placeholder": "Pesquisar filmes, séries, jogos, pessoas...",
+	"search.submit": "Pesquisar",
+	"search.recent_title": "Pesquisas Recentes",
+	"search.clear_history": "Limpar histórico",
+	"search.remove_recent": "Remover pesquisa",
+	"search.results_for": "Resultados para",
+	"search.matches_loaded": "{count} resultados carregados",
+
+	"franchise.page_title": "Sagas & Franquias | Watcharr",
+	"franchise.badge": "Coleções & Sagas TMDB",
+	"franchise.title": "Sagas & Linhas Cronológicas",
+	"franchise.subtitle":
+		"Acompanha as maiores sagas do cinema e televisão, descobre a ordem cronológica correta e vê o teu progresso em tempo real.",
+	"franchise.stat_franchises": "Franquias",
+	"franchise.stat_completed": "Completas",
+	"franchise.stat_in_progress": "Em Progresso",
+	"franchise.stat_done": "Concluído",
+	"franchise.search_placeholder":
+		"Pesquisar saga (ex: Marvel, Dune, Star Wars, Batman)...",
+	"franchise.tab_all": "Todas ({count})",
+	"franchise.tab_in_progress": "Em Progresso ({count})",
+	"franchise.tab_completed": "Completas ({count})",
+	"franchise.tab_unwatched": "Por Iniciar",
+	"franchise.load_error": "Erro ao carregar lista de franquias.",
+
+	"activity.log_rewatch": "+ Registar Rewatch",
+	"activity.rewatch_note_placeholder": "Nota opcional da sessão...",
+	"activity.rewatch_saved": "Rewatch registado!",
+	"activity.rewatch_failed": "Falha ao registar rewatch.",
+	"activity.rewatched_label": "Revisto",
+
+	"smartlist.title": "Listas Inteligentes",
+	"smartlist.save_placeholder": "Nome da lista inteligente...",
+	"smartlist.save_btn": "Guardar",
+	"smartlist.saved": "Lista inteligente guardada!",
+
+	"offline.queued": "Offline: alteração guardada para sincronizar",
+	"offline.synced": "Sincronizadas {count} alterações offline!",
 };

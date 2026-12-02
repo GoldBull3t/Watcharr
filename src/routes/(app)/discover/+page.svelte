@@ -35,6 +35,43 @@
 	let selectedGenre = $state("");
 	let selectedYear = $state("");
 	let selectedMinRating = $state(0);
+	let myServicesOnly = $state(false);
+	let selectedProviderIds = $state<string[]>(
+		(() => {
+			if (typeof localStorage === "undefined") return ["8", "9", "337"];
+			try {
+				const raw = localStorage.getItem("watcharr_my_providers");
+				if (raw) return JSON.parse(raw);
+			} catch {}
+			return ["8", "9", "337"];
+		})(),
+	);
+
+	const streamingProviders = [
+		{ id: "8", name: "Netflix" },
+		{ id: "9", name: "Prime Video" },
+		{ id: "337", name: "Disney+" },
+		{ id: "1899", name: "Max" },
+		{ id: "350", name: "Apple TV+" },
+		{ id: "283", name: "Crunchyroll" },
+	];
+
+	function toggleProvider(id: string) {
+		if (selectedProviderIds.includes(id)) {
+			selectedProviderIds = selectedProviderIds.filter((p) => p !== id);
+		} else {
+			selectedProviderIds = [...selectedProviderIds, id];
+		}
+		if (typeof localStorage !== "undefined") {
+			localStorage.setItem(
+				"watcharr_my_providers",
+				JSON.stringify(selectedProviderIds),
+			);
+		}
+		if (myServicesOnly) {
+			dataLoader.runFn(PaginatedLoaderRunFnAction.Reset);
+		}
+	}
 
 	const movieGenres = [
 		{ id: "28", label: "Action" },
@@ -92,7 +129,9 @@
 		discoverType === SearchType.show ? tvGenres : movieGenres,
 	);
 	let hasCustomFilters = $derived(
-		Boolean(selectedGenre || selectedYear || selectedMinRating > 0),
+		Boolean(
+			selectedGenre || selectedYear || selectedMinRating > 0 || myServicesOnly,
+		),
 	);
 	let nextLoadParams: DiscoverRequest = $derived({
 		page: dataLoader.state.page + 1,
@@ -104,12 +143,19 @@
 			supportsAdvancedFilters && selectedMinRating > 0
 				? selectedMinRating
 				: undefined,
+		watchProviders:
+			supportsAdvancedFilters &&
+			myServicesOnly &&
+			selectedProviderIds.length > 0
+				? selectedProviderIds.join("|")
+				: undefined,
 	});
 
 	function resetAdvancedFilters() {
 		selectedGenre = "";
 		selectedYear = "";
 		selectedMinRating = 0;
+		myServicesOnly = false;
 		dataLoader.runFn(PaginatedLoaderRunFnAction.Reset);
 	}
 
@@ -263,6 +309,20 @@
 						>
 					</select>
 
+					<button
+						type="button"
+						class="plain hide-library-toggle"
+						class:active={myServicesOnly}
+						onclick={() => {
+							myServicesOnly = !myServicesOnly;
+							dataLoader.runFn(PaginatedLoaderRunFnAction.Reset);
+						}}
+						aria-pressed={myServicesOnly}
+					>
+						<Icon i={myServicesOnly ? "check" : "tv"} wh={13} />
+						<span>{t("discover.my_services")}</span>
+					</button>
+
 					{#if hasCustomFilters}
 						<button
 							type="button"
@@ -274,6 +334,20 @@
 						</button>
 					{/if}
 				</div>
+				{#if myServicesOnly}
+					<div class="provider-chips-row">
+						{#each streamingProviders as prov (prov.id)}
+							<button
+								type="button"
+								class="provider-chip"
+								class:active={selectedProviderIds.includes(prov.id)}
+								onclick={() => toggleProvider(prov.id)}
+							>
+								{prov.name}
+							</button>
+						{/each}
+					</div>
+				{/if}
 			{/if}
 		</div>
 
@@ -523,6 +597,40 @@
 		&:hover {
 			color: $text-color;
 			border-color: $brand-color;
+		}
+	}
+
+	.provider-chips-row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		padding-top: 4px;
+	}
+
+	.provider-chip {
+		padding: 5px 10px;
+		font-size: 12px;
+		font-weight: 500;
+		border-radius: $radius-full;
+		border: 1px solid $card-border;
+		background: $accent-color;
+		color: $text-muted;
+		cursor: pointer;
+		transition:
+			border-color $transition-fast,
+			color $transition-fast,
+			background-color $transition-fast;
+
+		&:hover {
+			color: $text-color;
+			border-color: $brand-color;
+		}
+
+		&.active {
+			background: $brand-color;
+			border-color: $brand-color;
+			color: #0b0e14;
+			font-weight: 600;
 		}
 	}
 </style>

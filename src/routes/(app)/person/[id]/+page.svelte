@@ -16,6 +16,7 @@
 	import PosterImage from "@/lib/content/PosterImage.svelte";
 	import ExpandableText from "@/lib/content/ExpandableText.svelte";
 	import MediaDetailSkeleton from "@/lib/content/MediaDetailSkeleton.svelte";
+	import PosterGridSkeleton from "@/lib/dashboard/PosterGridSkeleton.svelte";
 
 	let { data } = $props();
 
@@ -224,7 +225,9 @@
 				</div>
 			{/if}
 		{:else}
-			<Spinner />
+			<div class="page">
+				<PosterGridSkeleton count={12} />
+			</div>
 		{/if}
 	{:else}
 		<Error error="Person not found" pretty="Person not found" />

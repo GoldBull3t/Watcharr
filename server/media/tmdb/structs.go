@@ -1347,6 +1347,10 @@ type DiscoverOptions struct {
 	WithGenres string
 	// Minimum TMDB vote average (0-10).
 	VoteAverageMin float64
+	// Pipe-separated TMDB watch provider IDs.
+	WithWatchProviders string
+	// Watch region for watch providers.
+	WatchRegion string
 }
 
 //

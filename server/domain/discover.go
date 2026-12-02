@@ -35,6 +35,8 @@ type DiscoverRequest struct {
 	Year string `form:"year"`
 	// Optional minimum rating (0-10).
 	MinRating float64 `form:"minRating"`
+	// Optional pipe-separated TMDB watch provider IDs (e.g. "8|9|337").
+	WatchProviders string `form:"watchProviders"`
 }
 
 // Extra data that we provide to the Discover service func.

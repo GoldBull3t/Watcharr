@@ -88,6 +88,14 @@ func (s *Service) GetManifest() ManifestResponse {
 		Catalogs: []CatalogDescriptor{
 			{
 				Type:           "series",
+				ID:             "watcharr_up_next_series",
+				Name:           "Watcharr: Up Next",
+				Extra:          stdExtra,
+				ExtraSupported: stdSupported,
+				Genres:         commonGenres,
+			},
+			{
+				Type:           "series",
 				ID:             "watcharr_watching_series",
 				Name:           "Watcharr: Watching Series",
 				Extra:          stdExtra,
@@ -157,7 +165,7 @@ func (s *Service) GetCatalog(userId uint, mediaType string, catalogId string, op
 	}
 
 	switch catalogId {
-	case "watcharr_watching_series", "watcharr_watching_movies":
+	case "watcharr_up_next_series", "watcharr_watching_series", "watcharr_watching_movies":
 		status = entity.WATCHING
 	case "watcharr_planned_series", "watcharr_planned_movies":
 		status = entity.PLANNED
@@ -170,6 +178,7 @@ func (s *Service) GetCatalog(userId uint, mediaType string, catalogId string, op
 	var items []entity.Watched
 	query := s.db.Model(&entity.Watched{}).
 		Preload("Content").
+		Preload("WatchedEpisodes").
 		Joins("JOIN contents ON contents.id = watcheds.content_id").
 		Where("watcheds.user_id = ? AND watcheds.status = ? AND contents.type = ?", userId, status, targetContentType)
 
@@ -220,6 +229,29 @@ func (s *Service) GetCatalog(userId uint, mediaType string, catalogId string, op
 			stremioId = c.ImdbID
 		}
 
+		// Build progress & rating badge for Android TV preview
+		var badgeParts []string
+		if item.Rating > 0 {
+			badgeParts = append(badgeParts, fmt.Sprintf("★ %.1f/10", item.Rating))
+		} else if c.VoteAverage > 0 {
+			badgeParts = append(badgeParts, fmt.Sprintf("★ %.1f", c.VoteAverage))
+		}
+		if c.Type == entity.SHOW {
+			nextS, nextE := computeNextEpisodeLabel(item.WatchedEpisodes)
+			if nextS > 0 && nextE > 0 {
+				badgeParts = append(badgeParts, fmt.Sprintf("Up Next: S%02dE%02d", nextS, nextE))
+			}
+		}
+		desc := c.Overview
+		if len(badgeParts) > 0 {
+			prefix := "[" + strings.Join(badgeParts, " • ") + "]"
+			if desc != "" {
+				desc = prefix + " " + desc
+			} else {
+				desc = prefix
+			}
+		}
+
 		metas = append(metas, MetaPreview{
 			ID:          stremioId,
 			Type:        mediaType,
@@ -227,7 +259,7 @@ func (s *Service) GetCatalog(userId uint, mediaType string, catalogId string, op
 			Poster:      poster,
 			PosterShape: "poster",
 			Background:  backdrop,
-			Description: c.Overview,
+			Description: desc,
 			ReleaseInfo: relYear,
 			ImdbRating:  fmt.Sprintf("%.1f", c.VoteAverage),
 			Genres:      genres,
@@ -235,6 +267,20 @@ func (s *Service) GetCatalog(userId uint, mediaType string, catalogId string, op
 	}
 
 	return CatalogResponse{Metas: metas}, nil
+}
+
+func computeNextEpisodeLabel(eps []entity.WatchedEpisode) (int, int) {
+	maxS, maxE := 1, 0
+	for _, ep := range eps {
+		if ep.Status != entity.FINISHED {
+			continue
+		}
+		if ep.SeasonNumber > maxS || (ep.SeasonNumber == maxS && ep.EpisodeNumber > maxE) {
+			maxS = ep.SeasonNumber
+			maxE = ep.EpisodeNumber
+		}
+	}
+	return maxS, maxE + 1
 }
 
 func (s *Service) GetMeta(userId uint, mediaType string, id string) (MetaDetailResponse, error) {

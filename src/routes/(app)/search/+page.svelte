@@ -29,6 +29,7 @@
 	import Filters from "./components/Filters.svelte";
 	import PosterGridSkeleton from "@/lib/dashboard/PosterGridSkeleton.svelte";
 	import { searchCache } from "@/lib/util/searchCache";
+	import { t } from "@/lib/i18n";
 
 	let { data } = $props();
 
@@ -299,39 +300,42 @@
 				oninput={(e) => handleDirectInput((e.target as HTMLInputElement).value)}
 				type="text"
 				name="query"
-				placeholder="Search movies, TV shows, games, people..."
+				placeholder={t("search.placeholder")}
 				autocomplete="off"
 				autocorrect="off"
 				autocapitalize="off"
 				spellcheck="false"
-				aria-label="Search query"
+				aria-label={t("search.placeholder")}
 			/>
 			{#if searchInputText}
 				<button
 					type="button"
 					class="plain clear-search-btn"
 					onclick={clearSearchInput}
-					aria-label="Clear search query"
-					title="Clear search"
+					aria-label={t("nav.clear_search")}
+					title={t("nav.clear_search")}
 				>
 					<Icon i="close" wh={14} />
 				</button>
 			{/if}
-			<button type="submit" class="search-submit-btn">Search</button>
+			<button type="submit" class="search-submit-btn"
+				>{t("search.submit")}</button
+			>
 		</form>
 
 		{#if !data?.query && recentSearches.length > 0}
 			<div class="recent-searches-box">
 				<div class="recent-searches-header">
 					<span class="recent-title">
-						<Icon i="clock" wh={14} /> Pesquisas Recentes
+						<Icon i="clock" wh={14} />
+						{t("search.recent_title")}
 					</span>
 					<button
 						type="button"
 						class="plain recent-clear-all"
 						onclick={clearRecentSearches}
 					>
-						Limpar histórico
+						{t("search.clear_history")}
 					</button>
 				</div>
 				<div class="recent-pills">
@@ -348,7 +352,7 @@
 								type="button"
 								class="plain pill-remove"
 								onclick={() => removeRecentSearch(item)}
-								aria-label="Remover pesquisa"
+								aria-label={t("search.remove_recent")}
 							>
 								<Icon i="close" wh={11} />
 							</button>
@@ -372,11 +376,13 @@
 			<div class="search-header">
 				<div class="header-titles">
 					<h1 class="search-title">
-						Results for <span>"{data?.query}"</span>
+						{t("search.results_for")} <span>"{data?.query}"</span>
 					</h1>
 					{#if dataLoader.state.data?.length > 0}
 						<span class="results-badge"
-							>{dataLoader.state.data.length} matches loaded</span
+							>{t("search.matches_loaded", {
+								count: dataLoader.state.data.length,
+							})}</span
 						>
 					{/if}
 				</div>

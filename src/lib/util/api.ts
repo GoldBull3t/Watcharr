@@ -18,6 +18,7 @@ import {
 } from "@/types";
 import { Reqer, ReqerError } from "./fetch";
 import { notify, unNotify } from "./notify";
+import { enqueueOfflineMutation } from "./offlineQueue";
 import { browser } from "$app/environment";
 import { page } from "$app/state";
 const { MODE } = import.meta.env;
@@ -121,10 +122,12 @@ async function _updateWatched(
 	if (typeof gameCompletionStatus !== "undefined") {
 		obj.gameCompletionStatus = gameCompletionStatus;
 	}
-	const resp = await req.put<WatchedUpdateResponse>(
-		`/watched/${wEntry.id}`,
-		obj,
-	);
+	let resp: WatchedUpdateResponse | undefined;
+	if (typeof navigator !== "undefined" && !navigator.onLine) {
+		enqueueOfflineMutation("put", `/watched/${wEntry.id}`, obj);
+	} else {
+		resp = await req.put<WatchedUpdateResponse>(`/watched/${wEntry.id}`, obj);
+	}
 	if (status) wEntry.status = status;
 	if (rating) wEntry.rating = rating;
 	if (typeof thoughts !== "undefined") wEntry.thoughts = thoughts;

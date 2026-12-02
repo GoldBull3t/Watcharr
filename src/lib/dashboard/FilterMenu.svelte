@@ -2,6 +2,59 @@
 	import { store, clearSecondaryFilters } from "@/store.svelte";
 	import Menu, { type MenuConfig } from "../Menu.svelte";
 	import { t } from "@/lib/i18n";
+	import { notify } from "@/lib/util/notify";
+
+	interface SmartCollection {
+		id: string;
+		name: string;
+		filters: typeof store.activeFilters;
+		sort: typeof store.activeSort;
+	}
+
+	let smartListName = $state("");
+	let smartLists = $state<SmartCollection[]>(
+		(() => {
+			if (typeof localStorage === "undefined") return [];
+			try {
+				const raw = localStorage.getItem("watcharr_smart_collections");
+				return raw ? JSON.parse(raw) : [];
+			} catch {
+				return [];
+			}
+		})(),
+	);
+
+	function persistSmartLists(next: SmartCollection[]) {
+		smartLists = next;
+		if (typeof localStorage !== "undefined") {
+			localStorage.setItem("watcharr_smart_collections", JSON.stringify(next));
+		}
+	}
+
+	function saveSmartList() {
+		const trimmed = smartListName.trim();
+		if (!trimmed) return;
+		const entry: SmartCollection = {
+			id: `${Date.now()}`,
+			name: trimmed,
+			filters: JSON.parse(JSON.stringify(store.activeFilters || {})),
+			sort: [...(store.activeSort || [])],
+		};
+		persistSmartLists([entry, ...smartLists]);
+		smartListName = "";
+		notify({ type: "success", text: t("smartlist.saved") });
+	}
+
+	function applySmartList(sc: SmartCollection) {
+		store.activeFilters = JSON.parse(JSON.stringify(sc.filters || {}));
+		if (sc.sort && sc.sort.length > 0) {
+			store.activeSort = [...sc.sort];
+		}
+	}
+
+	function removeSmartList(id: string) {
+		persistSmartLists(smartLists.filter((s) => s.id !== id));
+	}
 
 	interface Props {
 		menuConfig?: MenuConfig;
@@ -305,6 +358,53 @@
 				</div>
 			</div>
 		{/if}
+
+		<!-- Smart Collections -->
+		<div class="filter-group smart-lists-group">
+			<span class="group-label">{t("smartlist.title")}</span>
+			{#if smartLists.length > 0}
+				<div class="smart-lists-chips">
+					{#each smartLists as sc (sc.id)}
+						<div class="smart-chip">
+							<button
+								type="button"
+								class="plain smart-chip-apply"
+								onclick={() => applySmartList(sc)}
+							>
+								{sc.name}
+							</button>
+							<button
+								type="button"
+								class="plain smart-chip-del"
+								onclick={() => removeSmartList(sc.id)}
+								aria-label={t("action.delete")}
+							>
+								×
+							</button>
+						</div>
+					{/each}
+				</div>
+			{/if}
+			{#if store.hasSecondaryFilters || (store.activeFilters?.status && store.activeFilters.status.length > 0)}
+				<div class="smart-save-row">
+					<input
+						type="text"
+						class="smart-input"
+						placeholder={t("smartlist.save_placeholder")}
+						bind:value={smartListName}
+						onkeydown={(e) => e.key === "Enter" && saveSmartList()}
+					/>
+					<button
+						type="button"
+						class="smart-save-btn"
+						onclick={saveSmartList}
+						disabled={!smartListName.trim()}
+					>
+						{t("smartlist.save_btn")}
+					</button>
+				</div>
+			{/if}
+		</div>
 	</div>
 </Menu>
 
@@ -511,6 +611,83 @@
 					}
 				}
 			}
+		}
+	}
+
+	.smart-lists-group {
+		border-top: 1px solid $card-border;
+		padding-top: 10px;
+	}
+
+	.smart-lists-chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		margin-bottom: 6px;
+	}
+
+	.smart-chip {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		padding: 3px 8px;
+		border-radius: $radius-full;
+		background: $accent-color;
+		border: 1px solid $card-border;
+		font-size: 12px;
+	}
+
+	.smart-chip-apply {
+		color: $text-color;
+		font-weight: 500;
+		cursor: pointer;
+
+		&:hover {
+			color: $brand-color;
+		}
+	}
+
+	.smart-chip-del {
+		color: $text-muted;
+		cursor: pointer;
+		font-size: 13px;
+		line-height: 1;
+
+		&:hover {
+			color: $error;
+		}
+	}
+
+	.smart-save-row {
+		display: flex;
+		gap: 6px;
+		margin-top: 4px;
+	}
+
+	.smart-input {
+		flex: 1;
+		min-width: 0;
+		padding: 5px 8px;
+		border-radius: $radius-sm;
+		border: 1px solid $input-border;
+		background: $input-bg;
+		color: $text-color;
+		font-size: 12px;
+	}
+
+	.smart-save-btn {
+		padding: 5px 10px;
+		border-radius: $radius-sm;
+		border: none;
+		background: $brand-color;
+		color: #0b0e14;
+		font-size: 12px;
+		font-weight: 600;
+		cursor: pointer;
+
+		&:disabled {
+			opacity: 0.5;
+			cursor: not-allowed;
 		}
 	}
 </style>

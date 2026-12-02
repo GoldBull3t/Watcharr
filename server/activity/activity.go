@@ -1,6 +1,7 @@
 package activity
 
 import (
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"time"
@@ -91,4 +92,40 @@ func CleanupOldActivities(db *gorm.DB) {
 	if res.RowsAffected > 0 {
 		slog.Info("CleanupOldActivities: Purged old soft-deleted and legacy activities", "rows", res.RowsAffected)
 	}
+}
+
+func AddRewatch(
+	db *gorm.DB,
+	userId uint,
+	watchedId uint,
+	customDate time.Time,
+	note string,
+) (entity.Activity, error) {
+	if watchedId == 0 {
+		return entity.Activity{}, errors.New("watchedId must be set")
+	}
+	var w entity.Watched
+	if err := db.Where("id = ? AND user_id = ?", watchedId, userId).First(&w).Error; err != nil {
+		return entity.Activity{}, errors.New("watched entry not found")
+	}
+	if customDate.IsZero() {
+		customDate = time.Now()
+	}
+	payload, _ := json.Marshal(map[string]any{
+		"status":  entity.FINISHED,
+		"rewatch": true,
+		"note":    note,
+	})
+	act := entity.Activity{
+		UserID:      userId,
+		WatchedID:   watchedId,
+		Type:        entity.STATUS_CHANGED,
+		Data:        string(payload),
+		CustomDate:  &customDate,
+		CountAsPlay: true,
+	}
+	if err := db.Create(&act).Error; err != nil {
+		return entity.Activity{}, errors.New("failed to record rewatch")
+	}
+	return act, nil
 }

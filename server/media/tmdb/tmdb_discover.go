@@ -100,4 +100,10 @@ func (t *TMDB) applyDiscoverOptionsToMap(
 		m["vote_average.gte"] = strconv.FormatFloat(o.VoteAverageMin, 'f', 1, 64)
 		m["vote_count.gte"] = "50"
 	}
+	if o.WithWatchProviders != "" {
+		m["with_watch_providers"] = o.WithWatchProviders
+		if o.WatchRegion != "" {
+			m["watch_region"] = o.WatchRegion
+		}
+	}
 }

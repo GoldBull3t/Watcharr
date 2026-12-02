@@ -655,6 +655,7 @@
 			{#if show.watched}
 				<Activity
 					activity={show.watched.activity}
+					watchedId={show.watched.id}
 					onRemoved={(a) => activityRemovedHook(show?.watched, a)}
 				/>
 			{/if}

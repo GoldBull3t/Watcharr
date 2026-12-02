@@ -118,6 +118,21 @@
 		notify({ type: "success", text: t("calendar.export_ics_done") });
 	}
 
+	async function handleCopyIcsFeedUrl() {
+		try {
+			const res = await req.get<{ apiKey: string }>("/user/api-key");
+			if (!res?.apiKey) {
+				notify({ type: "error", text: t("addon.load_key_error") });
+				return;
+			}
+			const url = `${window.location.origin}/api/calendar/ics?token=${res.apiKey}`;
+			await navigator.clipboard.writeText(url);
+			notify({ type: "success", text: t("calendar.subscribe_ics_copied") });
+		} catch {
+			notify({ type: "error", text: t("addon.load_key_error") });
+		}
+	}
+
 	function openDayModal(dateStr: string, eventsList: CalendarEvent[]) {
 		activeDayModalDate = dateStr;
 		activeDayModalEvents = eventsList;
@@ -535,7 +550,7 @@
 				</button>
 			</div>
 
-			<!-- Export .ics -->
+			<!-- Export .ics & Live iCal Feed -->
 			<button
 				type="button"
 				class="pill-btn"
@@ -544,6 +559,15 @@
 			>
 				<Icon i="download" wh={14} />
 				<span class="btn-label">{t("calendar.export_ics")}</span>
+			</button>
+			<button
+				type="button"
+				class="pill-btn"
+				onclick={handleCopyIcsFeedUrl}
+				title={t("calendar.subscribe_ics")}
+			>
+				<Icon i="calendar" wh={14} />
+				<span class="btn-label">{t("calendar.subscribe_ics")}</span>
 			</button>
 
 			<!-- Webhook Alerts Button -->
@@ -1416,7 +1440,6 @@
 			}
 		}
 	}
-
 
 	/* WEEK VIEW STYLES */
 	.week-container {
