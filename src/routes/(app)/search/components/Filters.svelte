@@ -7,9 +7,9 @@
 
 <button
 	onclick={() => (modalShown = true)}
-	style="width: min-content; margin-left:auto; gap: 5px;"
+	style="width: min-content; margin-left:auto; gap: 5px; white-space: nowrap;"
 >
-	<Icon i="filter" wh={16} /> Filters
+	<Icon i="filter" wh={16} /> Search Tips
 </button>
 
 {#if modalShown}

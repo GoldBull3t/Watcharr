@@ -313,6 +313,18 @@ export const store = {
 	set tags(v) {
 		_store.tags = v;
 	},
+	get familyMode() {
+		return _store.familyMode;
+	},
+	set familyMode(v) {
+		_store.familyMode = v;
+	},
+	get couchMode() {
+		return _store.couchMode;
+	},
+	set couchMode(v) {
+		_store.couchMode = v;
+	},
 };
 
 /**

@@ -12,6 +12,7 @@
 	import { removeWatchedEpisode, updateWatchedEpisode } from "./api";
 	import { onMount } from "svelte";
 	import RelativeDateBadge from "@/lib/content/RelativeDateBadge.svelte";
+	import { t } from "@/lib/i18n";
 
 	interface Props {
 		ep: TMDBSeasonDetailsEpisode;
@@ -177,7 +178,7 @@
 				aria-expanded={isExpanded}
 			>
 				<Icon i="chevron" wh={11} />
-				<span>{isExpanded ? "Menos detalhes" : "Mais detalhes"}</span>
+				<span>{isExpanded ? t("content.less_details") : t("content.more_details")}</span>
 			</button>
 
 			{#if isExpanded}

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { t } from "@/lib/i18n";
+
 	interface Props {
 		src: string;
 		alt?: string;
@@ -13,11 +15,11 @@
 		type="button"
 		class="poster-interactive-wrap"
 		{onclick}
-		title="Ampliar arte e ver em alta resolução"
+		title={t("content.zoom_art_title")}
 	>
 		<img {src} {alt} loading="lazy" decoding="async" />
 		<div class="poster-zoom-overlay">
-			<span class="zoom-pill">Ampliar Arte</span>
+			<span class="zoom-pill">{t("content.zoom_art")}</span>
 		</div>
 	</button>
 {:else}

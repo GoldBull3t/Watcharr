@@ -805,14 +805,6 @@
 		<Icon i="compass" wh={20} />
 		<span>{t("nav.discover")}</span>
 	</a>
-	<a
-		href={resolve("/search")}
-		class="nav-tab {page.url?.pathname.startsWith('/search') ? 'active' : ''}"
-		aria-label={t("nav.search")}
-	>
-		<Icon i="search" wh={20} />
-		<span>{t("nav.search")}</span>
-	</a>
 	<button
 		class="nav-tab plain {tagMenuShown ? 'active' : ''}"
 		onclick={() => {
@@ -827,7 +819,7 @@
 	<a
 		href={resolve("/profile")}
 		class="nav-tab {page.url?.pathname.startsWith('/profile') ? 'active' : ''}"
-		aria-label="Perfil & Definições"
+		aria-label={t("nav.account")}
 	>
 		{#if store.userInfo?.avatar?.path}
 			<img
@@ -862,7 +854,7 @@
 		gap: 6px;
 		z-index: 99990;
 		border-bottom: 1px solid var(--card-border, rgba(255, 255, 255, 0.08));
-		background: rgba(13, 17, 23, 0.94);
+		background: var(--nav-color, rgba(13, 17, 23, 0.94));
 		backdrop-filter: blur(20px);
 		-webkit-backdrop-filter: blur(20px);
 		box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);

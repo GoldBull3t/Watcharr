@@ -43,7 +43,7 @@
 				};
 			case "hiatus":
 				return {
-					label: cancellation?.badgeText || "Hiato Prolongado (+2 anos)",
+					label: cancellation?.badgeText || "Extended Hiatus (+2 yrs)",
 					type: "hiatus",
 					icon: "clock" as const,
 					bg: "rgba(245, 158, 11, 0.18)",
@@ -52,7 +52,7 @@
 				};
 			case "concluded":
 				return {
-					label: cancellation?.badgeText || "História Concluída",
+					label: cancellation?.badgeText || "Story Concluded",
 					type: "concluded",
 					icon: "check" as const,
 					bg: "rgba(16, 185, 129, 0.18)",
@@ -61,7 +61,7 @@
 				};
 			case "returning":
 				return {
-					label: cancellation?.badgeText || "Em Exibição",
+					label: cancellation?.badgeText || "Returning Series",
 					type: "returning",
 					icon: undefined,
 					bg: "rgba(99, 102, 241, 0.14)",
@@ -97,25 +97,23 @@
 			if (type === "cliffhanger") {
 				updated = {
 					status: "cliffhanger",
-					badgeText: "Cancelada sem Desfecho",
-					description:
-						"Marcada manualmente como cancelada sem conclusão narrativa.",
-					warning: "Atenção: Série com gancho em aberto (cliffhanger).",
+					badgeText: "Canceled on Cliffhanger",
+					description: "Manually marked as canceled without a narrative ending.",
+					warning: "Warning: Series ends on an unresolved cliffhanger.",
 					hasCliffhanger: true,
 				};
 			} else if (type === "conclusive") {
 				updated = {
 					status: "concluded",
-					badgeText: "História Concluída",
-					description:
-						"Marcada manualmente como história concluída de forma planeada.",
+					badgeText: "Story Concluded",
+					description: "Manually marked as a planned, concluded story.",
 					hasCliffhanger: false,
 				};
 			} else if (type === "canceled") {
 				updated = {
 					status: "canceled",
-					badgeText: "Cancelada pela Produção",
-					description: "Marcada manualmente como cancelada pela produção.",
+					badgeText: "Canceled by Network",
+					description: "Manually marked as canceled by network.",
 					hasCliffhanger: false,
 				};
 			} else if (type === "hiatus") {
@@ -166,12 +164,12 @@
 				class="override-trigger"
 				onclick={() => (overrideOpen = !overrideOpen)}
 				use:tooltip={{
-					text: "Classificar desfecho manualmente",
+					text: "Classify ending manually",
 					pos: "top",
 				}}
 			>
 				<Icon i="pencil" wh={11} />
-				<span>Classificar</span>
+				<span>Classify</span>
 			</button>
 		{/if}
 	</div>
@@ -179,7 +177,7 @@
 	{#if overrideOpen}
 		<div class="override-popover">
 			<div class="popover-header">
-				<span>Classificação de Desfecho:</span>
+				<span>Ending Classification:</span>
 				<button class="close-btn" onclick={() => (overrideOpen = false)}>
 					<Icon i="close" wh={13} />
 				</button>
@@ -190,14 +188,14 @@
 					onclick={() => setEndingType("conclusive")}
 				>
 					<Icon i="check" wh={13} />
-					<span>História Concluída (Conclusiva)</span>
+					<span>Story Concluded (Conclusive)</span>
 				</button>
 				<button
 					class:active={activeStatus === "cliffhanger"}
 					onclick={() => setEndingType("cliffhanger")}
 				>
 					<Icon i="close-circle" wh={13} />
-					<span>Cancelada sem Desfecho (Cliffhanger)</span>
+					<span>Canceled on Cliffhanger</span>
 				</button>
 				<button
 					class:active={activeStatus === "canceled"}

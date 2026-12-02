@@ -55,17 +55,15 @@
 			</div>
 
 			<div class="bar-actions">
-				{#if isShow}
-					<button
-						type="button"
-						class="quick-status-btn"
-						class:active={watched?.status === "WATCHING"}
-						disabled={saving}
-						onclick={() => setStatus("WATCHING")}
-					>
-						{t("status.watching")}
-					</button>
-				{/if}
+				<button
+					type="button"
+					class="quick-status-btn"
+					class:active={watched?.status === "WATCHING"}
+					disabled={saving}
+					onclick={() => setStatus("WATCHING")}
+				>
+					{t("status.watching")}
+				</button>
 				<button
 					type="button"
 					class="quick-status-btn"

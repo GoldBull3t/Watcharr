@@ -230,7 +230,7 @@
 
 				{#if ext?.networkSchedule}
 					<span class="meta-chip schedule" title="Horário de Transmissão">
-						<span class="chip-key">Emissão</span>
+						<span class="chip-key">{t("content.aired")}</span>
 						<span>{ext.networkSchedule}</span>
 					</span>
 				{/if}

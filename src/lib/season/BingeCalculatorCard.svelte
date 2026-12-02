@@ -15,7 +15,7 @@
 		const seasons = show?.seasons || [];
 		let totalEps = 0;
 		for (const s of seasons) {
-			if (s.seasonNumber > 0) {
+			if (s.number > 0) {
 				totalEps += s.episodeCount || 0;
 			}
 		}
@@ -26,10 +26,7 @@
 		).length;
 
 		const remaining = Math.max(0, totalEps - watchedEps);
-		const avgMin =
-			show?.episodeRunTime && show.episodeRunTime.length > 0
-				? show.episodeRunTime[0]
-				: 45;
+		const avgMin = show?.runtime && show.runtime > 0 ? show.runtime : 45;
 		const totalHours = Math.max(1, Math.round((remaining * avgMin) / 60));
 		const days = Math.max(1, Math.ceil(remaining / epsPerDay));
 		const finishDate = new Date();

@@ -4,6 +4,7 @@
 	import Spinner from "@/lib/Spinner.svelte";
 	import { store } from "@/store.svelte";
 	import { req } from "@/lib/util/api";
+	import { t } from "@/lib/i18n";
 	import {
 		POPULAR_REGIONS,
 		getAllRegions,
@@ -162,9 +163,9 @@
 		<div class="header-left">
 			<span class="header-title">
 				{#if mediaType === "game"}
-					Onde Jogar & Comprar
+					{t("content.where_to_watch")}
 				{:else}
-					Onde Assistir
+					{t("content.where_to_watch")}
 				{/if}
 			</span>
 

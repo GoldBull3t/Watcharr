@@ -71,12 +71,18 @@
 		flex-flow: column;
 		gap: 10px;
 		position: fixed;
-		bottom: 28px;
-		left: 50%;
-		transform: translateX(-50%);
+		top: 84px;
+		right: 20px;
 		z-index: 99999;
 		pointer-events: none;
-		max-width: 90vw;
+		max-width: min(440px, calc(100vw - 32px));
+
+		@media screen and (max-width: 768px) {
+			top: 72px;
+			right: auto;
+			left: 50%;
+			transform: translateX(-50%);
+		}
 
 		.notif {
 			pointer-events: auto;

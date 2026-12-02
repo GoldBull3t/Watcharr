@@ -263,7 +263,7 @@
 											class="stream-more-link"
 											title="Ver catálogo completo de provedores"
 										>
-											<span>+ Todos</span>
+											<span>+ {t("content.all_crew")}</span>
 										</a>
 									{/if}
 								</div>

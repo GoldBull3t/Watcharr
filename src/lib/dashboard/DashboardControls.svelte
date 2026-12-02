@@ -229,7 +229,7 @@
 						}}
 						aria-haspopup="true"
 						aria-expanded={moreStatusMenuShown}
-						title="Mais estados (Em pausa, Abandonado, Cancelado)"
+						title={t("dashboard.other_statuses")}
 					>
 						<span>{activeSecondaryLabel}</span>
 						<Icon i="chevron" wh={11} facing="down" />
@@ -367,13 +367,13 @@
 						sortMenuShown = false;
 						discoverMenuShown = !discoverMenuShown;
 					}}
-					title="Ferramentas e Descoberta Inteligente"
-					aria-label="Ferramentas e Descoberta"
+					title={t("dashboard.discover_subtitle")}
+					aria-label={t("dashboard.discover_subtitle")}
 					aria-haspopup="true"
 					aria-expanded={discoverMenuShown}
 				>
 					<span class="sparkle-icon">✨</span>
-					<span class="toggle-label">{t("dashboard.discover")}</span>
+					<span class="toggle-label">{t("dashboard.tools")}</span>
 					<Icon i="chevron" wh={10} facing="down" />
 				</button>
 
@@ -710,7 +710,7 @@
 		margin-bottom: 0;
 		padding: 7px 12px;
 		border-radius: 14px;
-		background: rgba(13, 17, 26, 0.88);
+		background: var(--glass-card-bg, rgba(13, 17, 26, 0.96));
 		border: 1px solid var(--card-border, rgba(255, 255, 255, 0.1));
 		box-shadow:
 			0 12px 36px -4px rgba(0, 0, 0, 0.6),
@@ -840,22 +840,22 @@
 				display: flex;
 				align-items: center;
 				position: relative;
-				width: 135px;
+				width: 155px;
 				height: 34px;
 				flex-shrink: 0;
 				transition: width 200ms cubic-bezier(0.16, 1, 0.3, 1);
 
 				&.has-text,
 				&:focus-within {
-					width: 185px;
+					width: 195px;
 
 					@media screen and (max-width: 600px) {
-						width: 140px;
+						width: 155px;
 					}
 				}
 
 				@media screen and (max-width: 600px) {
-					width: 110px;
+					width: 125px;
 				}
 
 				:global(svg) {
@@ -1116,7 +1116,7 @@
 					height: 28px;
 					padding: 0 7px;
 					border-radius: 6px;
-					border: none;
+					border: 1px solid transparent;
 					background: transparent;
 					color: $text-color-accent;
 					cursor: pointer;

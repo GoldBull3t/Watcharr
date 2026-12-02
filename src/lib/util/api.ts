@@ -302,6 +302,7 @@ export function updateUserSetting<K extends keyof UserSettings>(
 	name: K,
 	value: UserSettings[K],
 	done?: () => void,
+	silent = false,
 ) {
 	console.log("Updating user setting", name, "to", value);
 	if (!store.userSettings) {
@@ -309,12 +310,14 @@ export function updateUserSetting<K extends keyof UserSettings>(
 		return;
 	}
 	const originalValue = store.userSettings[name];
-	const nid = notify({ type: "loading", text: "Updating" });
+	const nid = silent ? undefined : notify({ type: "loading", text: "Updating" });
 	req
 		.post("/user/update", { [name]: value })
 		.then(() => {
 			if (store.userSettings) store.userSettings[name] = value;
-			notify({ id: nid, type: "success", text: "Updated" });
+			if (!silent) {
+				notify({ id: nid, type: "success", text: "Updated" });
+			}
 			if (typeof done !== "undefined") done();
 		})
 		.catch((err) => {

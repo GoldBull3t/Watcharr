@@ -90,11 +90,11 @@
 				<Icon i="sparkles" wh={18} />
 				<h3>{t("empty.trending_title")}</h3>
 			</div>
-			<div class="trending-row">
+			<ul class="trending-row">
 				{#each trendingItems as item, i (item.ids.tmdb ?? item.ids.igdb ?? i)}
 					<Poster media={item} fluidSize={true} small={true} />
 				{/each}
-			</div>
+			</ul>
 		</div>
 	{/if}
 </div>
@@ -212,9 +212,25 @@
 
 		.trending-row {
 			display: grid;
-			grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-			gap: 14px;
+			grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+			gap: 16px;
 			width: 100%;
+			list-style: none;
+			padding: 0;
+			margin: 0;
+
+			:global(li) {
+				display: flex;
+				justify-content: center;
+				width: 100%;
+				min-width: 0;
+			}
+
+			:global(.container) {
+				width: 100% !important;
+				min-width: 0 !important;
+				max-width: 100%;
+			}
 		}
 	}
 </style>

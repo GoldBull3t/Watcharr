@@ -419,7 +419,7 @@ shownPerc: {shownPerc}<br /> -->
 			tabindex="-1"
 		>
 			{#each stars as _ (_)}
-				<button class="plain" tabindex="-1">*</button>
+				<button class="plain" tabindex="-1">★</button>
 			{/each}
 		</div>
 		<!-- Overlays on stars above to show them as highlighted. -->
@@ -429,7 +429,7 @@ shownPerc: {shownPerc}<br /> -->
 			tabindex="-1"
 		>
 			{#each stars as _ (_)}
-				<button class="plain lit" tabindex="-1">*</button>
+				<button class="plain lit" tabindex="-1">★</button>
 			{/each}
 		</div>
 		<!-- Hidden stars, just to keep correct layout since the two above are abolute. -->
@@ -438,7 +438,7 @@ shownPerc: {shownPerc}<br /> -->
 				<button
 					class="plain"
 					style="opacity: 0; pointer-events: none;"
-					tabindex="-1">*</button
+					tabindex="-1">★</button
 				>
 			{/each}
 		</div>
@@ -527,21 +527,23 @@ shownPerc: {shownPerc}<br /> -->
 		}
 
 		button {
-			font-size: 40px;
-			font-family: "Rampart One";
-			letter-spacing: 4px;
-			line-height: 38px;
-			height: 32px;
+			font-size: 26px;
+			font-family: inherit;
+			letter-spacing: 3px;
+			line-height: 28px;
+			height: 28px;
 
 			&:global(.lit),
 			&:global(.lit ~ button) {
 				color: gold;
-				-webkit-text-stroke: 1.5px gold;
+				-webkit-text-stroke: 1px gold;
 			}
 
 			@media screen and (max-width: 420px) {
-				font-size: 36px;
-				letter-spacing: 3px;
+				font-size: 22px;
+				letter-spacing: 2px;
+				line-height: 24px;
+				height: 24px;
 			}
 		}
 	}

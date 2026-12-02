@@ -152,7 +152,7 @@
 
 			<div class="catalogs-preview">
 				<span class="catalogs-title"
-					>6 Catalogs (Watching • Planned • Finished):</span
+					>{t("addon.catalogs_title")}</span
 				>
 				<div class="tags-row">
 					<span class="tag">🎬 {t("status.watching")}</span>
@@ -276,8 +276,8 @@
 	}
 
 	.banner {
-		background: rgba(99, 102, 241, 0.08);
-		border: 1px solid rgba(99, 102, 241, 0.25);
+		background: rgba(245, 158, 11, 0.08);
+		border: 1px solid rgba(245, 158, 11, 0.28);
 		border-radius: 8px;
 		padding: 14px;
 	}
@@ -287,8 +287,8 @@
 		font-size: 10px;
 		font-weight: 700;
 		letter-spacing: 0.5px;
-		background: #6366f1;
-		color: #ffffff;
+		background: var(--brand-color, #f59e0b);
+		color: #0b0e14;
 		padding: 2px 8px;
 		border-radius: 4px;
 		margin-bottom: 8px;
@@ -365,7 +365,8 @@
 
 	.links-row {
 		display: flex;
-		gap: 16px;
+		flex-wrap: wrap;
+		gap: 12px 18px;
 		margin-top: 4px;
 	}
 
@@ -374,8 +375,9 @@
 		align-items: center;
 		gap: 4px;
 		font-size: 12px;
-		color: var(--primary-color, #6366f1);
+		color: var(--brand-color, #f59e0b);
 		text-decoration: none;
+		white-space: nowrap;
 		transition: opacity 0.15s ease;
 	}
 
@@ -388,14 +390,15 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
-		background: var(--primary-color, #6366f1);
-		color: #fff;
+		background: var(--brand-color, #f59e0b);
+		color: #0b0e14;
 		border: none;
 		border-radius: 6px;
 		padding: 8px 14px;
 		font-size: 13px;
 		font-weight: 600;
 		cursor: pointer;
+		white-space: nowrap;
 		transition: opacity 0.15s ease;
 	}
 

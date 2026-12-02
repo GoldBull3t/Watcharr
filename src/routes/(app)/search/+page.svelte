@@ -228,10 +228,13 @@
 
 	onMount(() => {
 		loadRecentSearches();
-		if (!store.searchQuery && data?.query) {
+		if (data?.query) {
 			store.searchQuery = data.query;
+			searchInputText = data.query;
 		}
-		dataLoader.runFn(PaginatedLoaderRunFnAction.Reset);
+		if (store.searchQuery) {
+			dataLoader.runFn(PaginatedLoaderRunFnAction.Reset);
+		}
 	});
 
 	afterNavigate((e) => {
@@ -245,8 +248,11 @@
 		);
 		// Sync state (so back button updates search correctly)
 		store.searchQuery = data?.query ? data.query : "";
+		searchInputText = store.searchQuery;
 		dataLoader.abortReq("navigated away");
-		dataLoader.runFn(PaginatedLoaderRunFnAction.Reset);
+		if (store.searchQuery) {
+			dataLoader.runFn(PaginatedLoaderRunFnAction.Reset);
+		}
 	});
 
 	onDestroy(() => {
@@ -778,7 +784,7 @@
 				margin: 0;
 
 				span {
-					color: $accent-color;
+					color: $brand-color;
 				}
 			}
 
@@ -913,7 +919,7 @@
 			border-radius: 50%;
 			background: rgba(255, 255, 255, 0.04);
 			border: 1px solid rgba(255, 255, 255, 0.08);
-			color: $accent-color;
+			color: $brand-color;
 			margin-bottom: 20px;
 		}
 
@@ -983,7 +989,7 @@
 				display: flex;
 				align-items: center;
 				gap: 8px;
-				color: $accent-color;
+				color: $brand-color;
 				margin-bottom: 6px;
 
 				h3 {

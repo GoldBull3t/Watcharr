@@ -4,6 +4,7 @@
 	import { goto } from "$app/navigation";
 	import { resolve } from "$app/paths";
 	import Icon from "@/lib/Icon.svelte";
+	import { t } from "@/lib/i18n";
 
 	interface Props {
 		mediaType: "movie" | "tv";
@@ -44,7 +45,7 @@
 				<Icon i="compass" wh={18} />
 			</span>
 			<div class="banner-texts">
-				<span class="banner-kicker">Universo Cinematográfico & Franquia</span>
+				<span class="banner-kicker">{t("franchise.banner_kicker")}</span>
 				<div class="name-row">
 					<strong class="universe-name">{match.franchiseName}</strong>
 					{#if match.phaseOrEra}
@@ -60,7 +61,7 @@
 			onclick={() => goto(resolve(`/franchise/${match?.franchiseId}`))}
 		>
 			<Icon i="clock" wh={14} />
-			<span>Ver Linha Cronológica</span>
+			<span>{t("franchise.view_timeline")}</span>
 			<span class="arrow-sym">→</span>
 		</button>
 	</div>

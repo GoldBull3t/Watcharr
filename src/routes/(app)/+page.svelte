@@ -607,17 +607,19 @@
 	{/if}
 
 	<!-- Top Controls: View Options, Density, Sort & Bulk Mode -->
-	<DashboardControls
-		{viewMode}
-		density={gridDensity}
-		{bulkMode}
-		onViewModeChange={toggleViewMode}
-		onDensityChange={changeDensity}
-		onToggleBulkMode={() => {
-			bulkMode = !bulkMode;
-			if (!bulkMode) selectedIds = [];
-		}}
-	/>
+	{#if isInitialLoad || dataLoader.state.reqLoading || (dataLoader.state.data && dataLoader.state.data.length > 0) || store.hasActiveFilters}
+		<DashboardControls
+			{viewMode}
+			density={gridDensity}
+			{bulkMode}
+			onViewModeChange={toggleViewMode}
+			onDensityChange={changeDensity}
+			onToggleBulkMode={() => {
+				bulkMode = !bulkMode;
+				if (!bulkMode) selectedIds = [];
+			}}
+		/>
+	{/if}
 
 	<!-- Main Content Area: Grid View or List View -->
 	{#if isInitialLoad && dataLoader.state.reqLoading && (!dataLoader.state.data || dataLoader.state.data.length === 0)}

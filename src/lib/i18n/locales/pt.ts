@@ -68,6 +68,7 @@ export const pt: Record<TranslationKey, string> = {
 	"dashboard.details": "Detalhes",
 	"dashboard.bulk": "Múltiplo",
 	"dashboard.discover": "Descobrir",
+	"dashboard.tools": "Ferramentas",
 	"dashboard.discover_subtitle": "Ferramentas inteligentes e exploração",
 	"dashboard.discover_roulette": "O Que Ver? (Roleta)",
 	"dashboard.discover_roulette_desc":
@@ -196,6 +197,23 @@ export const pt: Record<TranslationKey, string> = {
 	"upnext.marked": "{show} {ep} marcado como visto!",
 	"upnext.mark_failed": "Falha ao marcar episódio como visto.",
 	"upnext.episode_num": "Episódio {num}",
+	"upnext.premieres": "Estreia {date}",
+	"upnext.remaining_eps": "Restam {count} eps",
+	"upnext.mark_watched_tooltip": "Marcar {ep} como visto",
+
+	"poster.watch_trailer": "Ver Trailer Oficial",
+	"poster.no_trailer": "Nenhum trailer encontrado para este título.",
+	"poster.trailer_error": "Erro ao carregar o trailer.",
+
+	"content.where_to_watch": "Onde Assistir",
+	"content.zoom_art": "Ampliar Arte",
+	"content.zoom_art_title": "Ampliar arte e ver em alta resolução",
+	"content.all_crew": "Todos",
+	"content.aired": "Emissão",
+	"content.more_details": "Mais detalhes",
+	"content.less_details": "Menos detalhes",
+	"franchise.banner_kicker": "Universo Cinematográfico & Franquia",
+	"franchise.view_timeline": "Ver Linha Cronológica",
 
 	"table.poster": "Poster",
 	"table.title": "Título",
@@ -286,6 +304,7 @@ export const pt: Record<TranslationKey, string> = {
 	"addon.badge": "NATIVO & SELF-HOSTED",
 	"addon.banner_desc":
 		"O Watcharr atua como um Addon oficial compatível com NuvioTV e Stremio. As tuas séries, filmes e progresso sincronizam em tempo real com o teu servidor.",
+	"addon.catalogs_title": "6 Catálogos (Filmes & Séries: A Ver • Planeado • Concluído):",
 	"addon.manifest_label": "URL do Manifesto (Catálogos & Metadados):",
 	"addon.scrobble_label": "URL de Scrobble (Sincronização de Reprodução):",
 	"addon.loading_key": "A carregar chave...",
@@ -450,6 +469,7 @@ export const pt: Record<TranslationKey, string> = {
 		"• Google Calendar: Outros calendários (+) → A partir do URL → cola o URL HTTPS.",
 	"calendar.subscribe_tip_apple":
 		"• Apple Calendar / Outlook: Clica em 'Abrir na App de Calendário' ou cola o URL WebCal.",
+	"calendar.webhook_alerts": "Alertas Webhook",
 	"common.copy": "Copiar",
 	"common.loading": "A carregar...",
 	"couch.mode_on": "Modo TV / Comando",

@@ -65,6 +65,7 @@ export const en = {
 	"dashboard.details": "Details",
 	"dashboard.bulk": "Bulk",
 	"dashboard.discover": "Discover",
+	"dashboard.tools": "Tools",
 	"dashboard.discover_subtitle": "Smart discovery & franchise tools",
 	"dashboard.discover_roulette": "What to Watch? (Roulette)",
 	"dashboard.discover_roulette_desc":
@@ -191,6 +192,23 @@ export const en = {
 	"upnext.marked": "{show} {ep} marked as watched!",
 	"upnext.mark_failed": "Failed to mark episode as watched.",
 	"upnext.episode_num": "Episode {num}",
+	"upnext.premieres": "Premieres {date}",
+	"upnext.remaining_eps": "{count} eps left",
+	"upnext.mark_watched_tooltip": "Mark {ep} as watched",
+
+	"poster.watch_trailer": "Watch Official Trailer",
+	"poster.no_trailer": "No trailer found for this title.",
+	"poster.trailer_error": "Failed to load trailer.",
+
+	"content.where_to_watch": "Where to Watch",
+	"content.zoom_art": "Zoom Art",
+	"content.zoom_art_title": "Zoom artwork in high resolution",
+	"content.all_crew": "All",
+	"content.aired": "Aired",
+	"content.more_details": "More details",
+	"content.less_details": "Less details",
+	"franchise.banner_kicker": "Cinematic Universe & Franchise",
+	"franchise.view_timeline": "View Timeline",
 
 	"table.poster": "Poster",
 	"table.title": "Title",
@@ -281,6 +299,7 @@ export const en = {
 	"addon.badge": "NATIVE & SELF-HOSTED",
 	"addon.banner_desc":
 		"Watcharr acts as an official NuvioTV & Stremio addon. Your watching, planned, and finished catalogs plus scrobble progress sync in real time with your server.",
+	"addon.catalogs_title": "6 Catalogs (Movies & TV: Watching • Planned • Finished):",
 	"addon.manifest_label": "Manifest URL (Catalogs & Metadata):",
 	"addon.scrobble_label": "Scrobble Webhook URL (Playback Sync):",
 	"addon.loading_key": "Loading key...",
@@ -443,6 +462,7 @@ export const en = {
 		"• Google Calendar: Other calendars (+) → From URL → paste the HTTPS URL.",
 	"calendar.subscribe_tip_apple":
 		"• Apple Calendar / Outlook: Click 'Open in Calendar App' or paste the WebCal URL.",
+	"calendar.webhook_alerts": "Webhook Alerts",
 	"common.copy": "Copy",
 	"common.loading": "Loading...",
 	"couch.mode_on": "TV / Couch Mode",

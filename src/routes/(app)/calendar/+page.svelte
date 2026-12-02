@@ -18,7 +18,9 @@
 	import CalendarSubscribeModal from "@/lib/calendar/CalendarSubscribeModal.svelte";
 	import { downloadIcsFile } from "@/lib/calendar/icsExport";
 	import RelativeDateBadge from "@/lib/content/RelativeDateBadge.svelte";
-	import { t } from "@/lib/i18n";
+	import { t, i18n } from "@/lib/i18n";
+
+	let dateLocale = $derived(i18n.currentLocale === "pt" ? "pt-PT" : "en-US");
 
 	type CalendarViewMode = "month" | "week" | "wall" | "agenda";
 
@@ -35,7 +37,7 @@
 			localStorage.setItem("watcharr_calendar_view", mode);
 		}
 		if (store.userSettings) {
-			updateUserSetting("calendarView", mode);
+			updateUserSetting("calendarView", mode, undefined, true);
 		}
 	}
 
@@ -97,7 +99,7 @@
 			);
 		}
 		if (store.userSettings) {
-			updateUserSetting("calendarStatuses", statusFilterStr);
+			updateUserSetting("calendarStatuses", statusFilterStr, undefined, true);
 		}
 	}
 
@@ -108,7 +110,7 @@
 	function toggleHideWatched() {
 		hideWatched = !hideWatched;
 		if (store.userSettings) {
-			updateUserSetting("calendarHideWatched", hideWatched);
+			updateUserSetting("calendarHideWatched", hideWatched, undefined, true);
 		}
 	}
 
@@ -129,7 +131,7 @@
 	function toggleHideSpoilers() {
 		hideSpoilers = !hideSpoilers;
 		if (store.userSettings) {
-			updateUserSetting("hideSpoilers", hideSpoilers);
+			updateUserSetting("hideSpoilers", hideSpoilers, undefined, true);
 		}
 	}
 
@@ -249,7 +251,7 @@
 			return {
 				start: formatLocalDate(startDate),
 				end: formatLocalDate(endDate),
-				title: firstDayOfMonth.toLocaleString(undefined, {
+				title: firstDayOfMonth.toLocaleString(dateLocale, {
 					month: "long",
 					year: "numeric",
 				}),
@@ -263,11 +265,11 @@
 			const endDate = new SvelteDate(startDate);
 			endDate.setDate(endDate.getDate() + 6);
 
-			const titleStart = startDate.toLocaleString(undefined, {
+			const titleStart = startDate.toLocaleString(dateLocale, {
 				month: "short",
 				day: "numeric",
 			});
-			const titleEnd = endDate.toLocaleString(undefined, {
+			const titleEnd = endDate.toLocaleString(dateLocale, {
 				month: "short",
 				day: "numeric",
 				year: "numeric",
@@ -287,7 +289,7 @@
 			return {
 				start: formatLocalDate(startDate),
 				end: formatLocalDate(endDate),
-				title: `${startDate.toLocaleString(undefined, { month: "short", day: "numeric" })} + 30 days`,
+				title: `${startDate.toLocaleString(dateLocale, { month: "short", day: "numeric" })} + 30 days`,
 			};
 		}
 	});
@@ -732,7 +734,7 @@
 							}}
 						>
 							<Icon i="notifications" wh={15} />
-							<span>Alertas Webhook</span>
+							<span>{t("calendar.webhook_alerts")}</span>
 							{#if store.userSettings?.calendarWebhookEnabled}
 								<span class="active-dot"></span>
 							{/if}
@@ -932,7 +934,9 @@
 										· {t("calendar.spoiler_hidden")}
 									{/if}
 								{:else}
-									{t("dashboard.type_movie")}
+									{item.ev.mediaType === "tv"
+										? t("dashboard.type_show")
+										: t("dashboard.type_movie")}
 								{/if}
 							</span>
 						</div>
@@ -1073,7 +1077,7 @@
 						<div class="week-col" class:is-today={day.isToday}>
 							<div class="week-col-header">
 								<span class="week-day-name">
-									{day.date.toLocaleString(undefined, { weekday: "short" })}
+									{day.date.toLocaleString(dateLocale, { weekday: "short" })}
 								</span>
 								<span class="week-day-number">{day.date.getDate()}</span>
 							</div>
@@ -1205,7 +1209,7 @@
 									<div class="day-header-left">
 										<RelativeDateBadge date={group.date} size="md" />
 										<h4 class="day-title">
-											{group.date.toLocaleString(undefined, {
+											{group.date.toLocaleString(dateLocale, {
 												weekday: "long",
 												day: "numeric",
 												month: "long",
@@ -1249,7 +1253,9 @@
 												<!-- Overlays -->
 												<div class="top-overlays">
 													<span class="media-type-badge">
-														{ev.mediaType === "movie" ? "Filme" : "Série"}
+														{ev.mediaType === "movie"
+															? t("dashboard.type_movie")
+															: t("dashboard.type_show")}
 													</span>
 													{#if ev.isPremiere}
 														<span class="event-kind-pill premiere">
@@ -1331,7 +1337,7 @@
 									<div class="agenda-date-header">
 										<RelativeDateBadge date={group.date} size="md" />
 										<span class="agenda-date-main">
-											{group.date.toLocaleString(undefined, {
+											{group.date.toLocaleString(dateLocale, {
 												weekday: "long",
 												month: "long",
 												day: "numeric",
@@ -1649,9 +1655,9 @@
 			}
 
 			&.active {
-				background: #6366f1;
-				color: #ffffff;
-				box-shadow: 0 2px 8px rgba(99, 102, 241, 0.4);
+				background: #f59e0b;
+				color: #0b0e14;
+				box-shadow: 0 2px 8px rgba(245, 158, 11, 0.35);
 			}
 		}
 	}
@@ -1785,7 +1791,7 @@
 				box-shadow: inset 0 0 0 1.5px rgba(99, 102, 241, 0.6);
 
 				.day-number {
-					color: #818cf8;
+					color: #fbbf24;
 					font-weight: 800;
 				}
 			}
@@ -1862,7 +1868,7 @@
 					}
 
 					&.is-show .chip-dot {
-						background: #6366f1;
+						background: #f59e0b;
 					}
 
 					.chip-title {
@@ -1890,7 +1896,7 @@
 
 					&:hover {
 						background: rgba(99, 102, 241, 0.3);
-						border-color: #818cf8;
+						border-color: #fbbf24;
 						color: #ffffff;
 					}
 				}
@@ -1925,9 +1931,9 @@
 				background: rgba(99, 102, 241, 0.05);
 				.week-col-header {
 					background: rgba(99, 102, 241, 0.15);
-					border-bottom: 2px solid #6366f1;
+					border-bottom: 2px solid #f59e0b;
 					.week-day-number {
-						color: #818cf8;
+						color: #fbbf24;
 						font-weight: 800;
 					}
 				}
@@ -2031,7 +2037,7 @@
 						.ep-tag {
 							font-size: 11.5px;
 							font-weight: 600;
-							color: #818cf8;
+							color: #fbbf24;
 						}
 
 						.ep-name {
@@ -2245,7 +2251,7 @@
 		}
 
 		.pill-btn.primary {
-			background: #6366f1;
+			background: #f59e0b;
 			color: #ffffff;
 			margin-top: 12px;
 			padding: 8px 18px;
@@ -3069,10 +3075,9 @@
 
 			.right-controls {
 				width: 100%;
-				flex-wrap: nowrap;
-				overflow-x: auto;
-				padding-bottom: 4px;
-				-webkit-overflow-scrolling: touch;
+				flex-wrap: wrap;
+				overflow-x: visible;
+				gap: 8px;
 			}
 		}
 

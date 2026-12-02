@@ -54,19 +54,19 @@
 			font-weight: 700;
 			font-size: 22px;
 			letter-spacing: -0.02em;
-			color: #fff;
+			color: $text-color;
 			margin-top: auto;
 
 			&.large {
 				font-size: 32px;
-				color: $accent-color;
+				color: $brand-color;
 			}
 		}
 
 		> span:last-of-type {
 			font-size: 12px;
 			font-weight: 500;
-			color: rgba(255, 255, 255, 0.55);
+			color: $text-color-accent;
 			margin-top: 4px;
 			text-transform: uppercase;
 			letter-spacing: 0.04em;

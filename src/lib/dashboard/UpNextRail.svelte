@@ -136,11 +136,11 @@
 
 							{#if item.airDate && !item.isAired}
 								<span class="status-pill upcoming">
-									Estreia {formatAirDate(item.airDate)}
+									{t("upnext.premieres", { date: formatAirDate(item.airDate) })}
 								</span>
 							{:else if item.episodesRemaining > 1}
 								<span class="status-pill remaining">
-									Restam {item.episodesRemaining} eps
+									{t("upnext.remaining_eps", { count: item.episodesRemaining })}
 								</span>
 							{/if}
 						</div>
@@ -152,7 +152,9 @@
 							disabled={isUpdating}
 							onclick={(e) => markEpisodeWatched(item, e)}
 							use:tooltip={{
-								text: `Marcar S${item.seasonNumber}E${item.episodeNumber} como visto`,
+								text: t("upnext.mark_watched_tooltip", {
+									ep: `S${item.seasonNumber}E${item.episodeNumber}`,
+								}),
 								pos: "top",
 							}}
 						>
@@ -170,9 +172,11 @@
 							>
 							<strong
 								class="ep-title"
-								title={item.episodeName || `Episódio ${item.episodeNumber}`}
+								title={item.episodeName ||
+									t("upnext.episode_num", { num: item.episodeNumber })}
 							>
-								{item.episodeName || `Episódio ${item.episodeNumber}`}
+								{item.episodeName ||
+									t("upnext.episode_num", { num: item.episodeNumber })}
 							</strong>
 						</div>
 					</div>
@@ -214,8 +218,8 @@
 					width: 26px;
 					height: 26px;
 					border-radius: 8px;
-					background: rgba($accent-color, 0.2);
-					color: $accent-color;
+					background: rgba(245, 158, 11, 0.14);
+					color: $brand-color;
 				}
 
 				h3 {

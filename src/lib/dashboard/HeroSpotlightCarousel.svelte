@@ -243,7 +243,7 @@
 							class="btn-secondary"
 							onclick={() => onNavigateToItem(current)}
 						>
-							<Icon i="arrow" wh={14} />
+							<Icon i="arrow" wh={14} facing="right" />
 							<span>{t("dashboard.spotlight_details")}</span>
 						</a>
 					</div>

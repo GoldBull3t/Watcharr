@@ -37,7 +37,9 @@
 				</p>
 			</div>
 			{#if allUsers?.length > 0}
-				<span class="user-count-badge">{allUsers.length} Users</span>
+				<span class="user-count-badge"
+					>{allUsers.length} {allUsers.length === 1 ? "User" : "Users"}</span
+				>
 			{/if}
 		</div>
 
@@ -53,7 +55,7 @@
 							<th>User</th>
 							<th>Visibility</th>
 							<th>Joined</th>
-							<th>Actions</th>
+							<th style="text-align: right;">Actions</th>
 						</tr>
 					</thead>
 					<tbody>

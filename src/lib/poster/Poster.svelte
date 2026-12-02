@@ -120,11 +120,11 @@
 			} else {
 				notify({
 					type: "error",
-					text: "Nenhum trailer encontrado para este título.",
+					text: t("poster.no_trailer"),
 				});
 			}
 		} catch (err) {
-			notify({ type: "error", text: "Erro ao carregar o trailer." });
+			notify({ type: "error", text: t("poster.trailer_error") });
 		} finally {
 			isFetchingTrailer = false;
 		}
@@ -872,8 +872,8 @@
 							type="button"
 							class="quick-trailer-btn"
 							onclick={openQuickTrailer}
-							title="Ver Trailer Oficial"
-							aria-label="Ver Trailer Oficial"
+							title={t("poster.watch_trailer")}
+							aria-label={t("poster.watch_trailer")}
 							disabled={isFetchingTrailer || disableInteraction}
 						>
 							{#if isFetchingTrailer}
@@ -1095,6 +1095,8 @@
 		&.fluid-size {
 			height: 100%;
 			width: 100%;
+			min-width: 0;
+			max-width: 100%;
 		}
 
 		img {

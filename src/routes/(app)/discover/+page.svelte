@@ -289,16 +289,18 @@
 					/>
 				</div>
 				<div class="toolbar-filterdropdown">
-					<button
-						type="button"
-						class="plain hide-library-toggle"
-						class:active={hideInLibrary}
-						onclick={() => (hideInLibrary = !hideInLibrary)}
-						aria-pressed={hideInLibrary}
-					>
-						<Icon i={hideInLibrary ? "check" : "eye-closed"} wh={14} />
-						<span>{t("discover.hide_in_library")}</span>
-					</button>
+					{#if discoverType !== SearchType.person}
+						<button
+							type="button"
+							class="plain hide-library-toggle"
+							class:active={hideInLibrary}
+							onclick={() => (hideInLibrary = !hideInLibrary)}
+							aria-pressed={hideInLibrary}
+						>
+							<Icon i={hideInLibrary ? "check" : "eye-closed"} wh={14} />
+							<span>{t("discover.hide_in_library")}</span>
+						</button>
+					{/if}
 					<FilterDropDown
 						{discoverType}
 						bind:active={discoverFilter}
