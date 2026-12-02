@@ -67,7 +67,7 @@ export async function flushOfflineQueue(): Promise<number> {
 			} else if (item.method === "put") {
 				await req.put(item.url, item.body);
 			} else if (item.method === "delete") {
-				await req.del(item.url);
+				await req.delete(item.url);
 			}
 			syncedCount++;
 		} catch {
