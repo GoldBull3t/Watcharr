@@ -13,6 +13,7 @@
 		markingIds: Record<string, boolean>;
 		watchedIds: Record<string, boolean>;
 		todayStr: string;
+		hideSpoilers?: boolean;
 		onClose: () => void;
 		onMarkEpisodeWatched: (ev: CalendarEvent, e: MouseEvent) => void;
 	}
@@ -23,6 +24,7 @@
 		markingIds,
 		watchedIds,
 		todayStr,
+		hideSpoilers = false,
 		onClose,
 		onMarkEpisodeWatched,
 	}: Props = $props();
@@ -56,11 +58,12 @@
 	<div class="day-modal-list small-scrollbar">
 		{#each events as ev (ev.id)}
 			{@const poster = getPosterSrc(ev)}
-			{@const isMarked = Boolean(watchedIds[ev.id])}
+			{@const isMarked = Boolean(watchedIds[ev.id] || ev.watched)}
 			{@const isMarking = Boolean(markingIds[ev.id])}
 			{@const isOverdue =
 				ev.releaseDate < todayStr && !isMarked && ev.status !== "FINISHED"}
-			<div class="day-modal-row">
+			{@const maskSpoiler = hideSpoilers && !isMarked && ev.mediaType === "tv"}
+			<div class="day-modal-row" class:is-watched={isMarked}>
 				<a
 					href={resolve(getMediaHref(ev))}
 					class="day-modal-item"
@@ -87,7 +90,22 @@
 									? t("dashboard.type_show")
 									: t("dashboard.type_movie")}
 							</span>
-							{#if isOverdue}
+							{#if ev.isPremiere}
+								<span class="badge badge-premiere">
+									{ev.premiereType === "series"
+										? t("calendar.series_premiere")
+										: t("calendar.season_premiere")}
+								</span>
+							{:else if ev.isFinale}
+								<span class="badge badge-finale">
+									{t("calendar.season_finale")}
+								</span>
+							{/if}
+							{#if isMarked}
+								<span class="badge badge-watched">
+									{t("calendar.watched_done")}
+								</span>
+							{:else if isOverdue}
 								<span class="badge badge-overdue">
 									{t("calendar.overdue")}
 								</span>
@@ -96,12 +114,14 @@
 						{#if ev.episodeNumber}
 							<span class="item-ep-badge">
 								S{ev.seasonNumber} · E{ev.episodeNumber}
-								{#if ev.episodeName}
+								{#if ev.episodeName && !maskSpoiler}
 									— "{ev.episodeName}"
+								{:else if maskSpoiler}
+									— <span class="spoiler-masked">{t("calendar.spoiler_hidden")}</span>
 								{/if}
 							</span>
 						{/if}
-						{#if ev.overview}
+						{#if ev.overview && !maskSpoiler}
 							<p class="item-overview">{ev.overview}</p>
 						{/if}
 					</div>
@@ -152,6 +172,33 @@
 		&:hover {
 			border-color: $brand-color;
 		}
+
+		&.is-watched {
+			opacity: 0.72;
+		}
+	}
+
+	.badge-premiere {
+		background: rgba(245, 158, 11, 0.18);
+		color: #fbbf24;
+		border: 1px solid rgba(245, 158, 11, 0.35);
+	}
+
+	.badge-finale {
+		background: rgba(244, 63, 94, 0.18);
+		color: #fb7185;
+		border: 1px solid rgba(244, 63, 94, 0.35);
+	}
+
+	.badge-watched {
+		background: rgba(16, 185, 129, 0.18);
+		color: #6ee7b7;
+		border: 1px solid rgba(16, 185, 129, 0.35);
+	}
+
+	.spoiler-masked {
+		font-style: italic;
+		opacity: 0.7;
 	}
 
 	.day-modal-item {

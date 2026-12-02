@@ -4,7 +4,7 @@
 	import Icon from "@/lib/Icon.svelte";
 	import Error from "@/lib/Error.svelte";
 	import SpinnerTiny from "@/lib/SpinnerTiny.svelte";
-	import { req } from "@/lib/util/api";
+	import { req, updateUserSetting } from "@/lib/util/api";
 	import { notify } from "@/lib/util/notify";
 	import { store } from "@/store.svelte";
 	import type {
@@ -15,6 +15,7 @@
 	} from "@/types";
 	import CalendarWebhookModal from "@/lib/calendar/CalendarWebhookModal.svelte";
 	import CalendarDayModal from "@/lib/calendar/CalendarDayModal.svelte";
+	import CalendarSubscribeModal from "@/lib/calendar/CalendarSubscribeModal.svelte";
 	import { downloadIcsFile } from "@/lib/calendar/icsExport";
 	import RelativeDateBadge from "@/lib/content/RelativeDateBadge.svelte";
 	import { t } from "@/lib/i18n";
@@ -22,8 +23,9 @@
 	type CalendarViewMode = "month" | "week" | "wall" | "agenda";
 
 	let viewMode: CalendarViewMode = $state(
-		(typeof localStorage !== "undefined" &&
-			(localStorage.getItem("watcharr_calendar_view") as CalendarViewMode)) ||
+		(store.userSettings?.calendarView as CalendarViewMode) ||
+			(typeof localStorage !== "undefined" &&
+				(localStorage.getItem("watcharr_calendar_view") as CalendarViewMode)) ||
 			"month",
 	);
 
@@ -32,29 +34,69 @@
 		if (typeof localStorage !== "undefined") {
 			localStorage.setItem("watcharr_calendar_view", mode);
 		}
+		if (store.userSettings) {
+			updateUserSetting("calendarView", mode);
+		}
 	}
 
 	let scopeFilter: CalendarFilter = $state("library");
 	let typeFilter: CalendarType = $state("all");
 	let webhookModalOpen: boolean = $state(false);
+	let subscribeModalOpen: boolean = $state(false);
 
-	// Quick filter: only show series currently being watched (Watching)
-	let activeOnly: boolean = $state(
-		(typeof localStorage !== "undefined" &&
-			localStorage.getItem("watcharr_calendar_active_only") === "true") ||
-			false,
+	// Multi-status filter ("ALL" or comma-separated statuses: WATCHING, PLANNED, HOLD)
+	let statusFilterStr: string = $state(
+		store.userSettings?.calendarStatuses ||
+			(typeof localStorage !== "undefined" &&
+			localStorage.getItem("watcharr_calendar_active_only") === "true"
+				? "WATCHING"
+				: "ALL"),
 	);
 
-	function toggleActiveOnly() {
-		activeOnly = !activeOnly;
+	let activeStatuses = $derived.by(() => {
+		if (!statusFilterStr || statusFilterStr === "ALL") return new Set<string>();
+		return new Set(
+			statusFilterStr
+				.split(",")
+				.map((s) => s.trim().toUpperCase())
+				.filter(Boolean),
+		);
+	});
+
+	function setStatusFilter(status: "ALL" | "WATCHING" | "PLANNED" | "HOLD") {
+		if (status === "ALL") {
+			statusFilterStr = "ALL";
+		} else {
+			const next = new Set(activeStatuses);
+			if (next.has(status)) {
+				next.delete(status);
+			} else {
+				next.add(status);
+			}
+			statusFilterStr = next.size === 0 ? "ALL" : Array.from(next).join(",");
+			if (scopeFilter !== "library") {
+				scopeFilter = "library";
+			}
+		}
 		if (typeof localStorage !== "undefined") {
 			localStorage.setItem(
 				"watcharr_calendar_active_only",
-				activeOnly ? "true" : "false",
+				statusFilterStr === "WATCHING" ? "true" : "false",
 			);
 		}
-		if (activeOnly && scopeFilter !== "library") {
-			scopeFilter = "library";
+		if (store.userSettings) {
+			updateUserSetting("calendarStatuses", statusFilterStr);
+		}
+	}
+
+	let hideWatched: boolean = $state(
+		Boolean(store.userSettings?.calendarHideWatched),
+	);
+
+	function toggleHideWatched() {
+		hideWatched = !hideWatched;
+		if (store.userSettings) {
+			updateUserSetting("calendarHideWatched", hideWatched);
 		}
 	}
 
@@ -71,6 +113,25 @@
 	let markingEpisodeIds: Record<string, boolean> = $state({});
 	let watchedEpisodeIds: Record<string, boolean> = $state({});
 	let hideSpoilers = $state(Boolean(store.userSettings?.hideSpoilers));
+
+	function toggleHideSpoilers() {
+		hideSpoilers = !hideSpoilers;
+		if (store.userSettings) {
+			updateUserSetting("hideSpoilers", hideSpoilers);
+		}
+	}
+
+	let settingsSynced = false;
+	$effect(() => {
+		const s = store.userSettings;
+		if (!s || settingsSynced) return;
+		settingsSynced = true;
+		if (s.calendarView) viewMode = s.calendarView as CalendarViewMode;
+		if (s.calendarStatuses) statusFilterStr = s.calendarStatuses;
+		if (s.calendarHideWatched !== undefined)
+			hideWatched = Boolean(s.calendarHideWatched);
+		if (s.hideSpoilers !== undefined) hideSpoilers = Boolean(s.hideSpoilers);
+	});
 	const todayIsoStr = formatLocalDate(new Date());
 
 	async function markCalendarEpisodeWatched(ev: CalendarEvent, e: MouseEvent) {
@@ -360,14 +421,66 @@
 		return days;
 	});
 
-	let watchingEventsCount = $derived(
-		events.filter((e) => e.status?.toUpperCase() === "WATCHING").length,
-	);
+	function isEventWatched(ev: CalendarEvent): boolean {
+		return Boolean(ev.watched || watchedEpisodeIds[ev.id]);
+	}
 
-	// Filter events based on activeOnly toggle
+	function isSpoilerMasked(ev: CalendarEvent): boolean {
+		return hideSpoilers && !isEventWatched(ev) && ev.mediaType === "tv";
+	}
+
+	let statusCounts = $derived.by(() => {
+		const counts = { WATCHING: 0, PLANNED: 0, HOLD: 0 };
+		for (const ev of events) {
+			const st = ev.status?.toUpperCase();
+			if (st === "WATCHING") counts.WATCHING++;
+			else if (st === "PLANNED") counts.PLANNED++;
+			else if (st === "HOLD") counts.HOLD++;
+		}
+		return counts;
+	});
+
+	// Filter events based on selected statuses & hideWatched toggle
 	const displayedEvents = $derived.by(() => {
-		if (!activeOnly) return events;
-		return events.filter((ev) => ev.status?.toUpperCase() === "WATCHING");
+		return events.filter((ev) => {
+			if (hideWatched && isEventWatched(ev)) return false;
+			if (activeStatuses.size > 0) {
+				const st = ev.status?.toUpperCase() ?? "";
+				if (!activeStatuses.has(st)) return false;
+			}
+			return true;
+		});
+	});
+
+	// Upcoming highlights ("Today & Up Next", next 7 days)
+	const upcomingHighlights = $derived.by(() => {
+		const today = new Date(todayIsoStr + "T00:00:00");
+		const maxDate = new Date(today);
+		maxDate.setDate(maxDate.getDate() + 7);
+		const maxIso = formatLocalDate(maxDate);
+
+		return displayedEvents
+			.filter((ev) => ev.releaseDate >= todayIsoStr && ev.releaseDate <= maxIso)
+			.slice(0, 10)
+			.map((ev) => {
+				const evDate = new Date(ev.releaseDate + "T00:00:00");
+				const diffDays = Math.round(
+					(evDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24),
+				);
+				return {
+					ev,
+					diffDays,
+					countdownLabel:
+						diffDays === 0
+							? t("calendar.today")
+							: diffDays === 1
+								? t("calendar.upcoming_tomorrow")
+								: t("calendar.upcoming_in_days").replace(
+										"{days}",
+										String(diffDays),
+									),
+				};
+			});
 	});
 
 	// Group events by date string
@@ -383,7 +496,7 @@
 		return map;
 	});
 
-	// Unique dates for Agenda view
+	// Unique dates for Agenda view, grouped into Today / Tomorrow / This Week / Later
 	const agendaDates = $derived.by(() => {
 		if (viewMode !== "agenda") return [];
 		const dates = Object.keys(eventsByDate).sort();
@@ -392,6 +505,41 @@
 			date: new SvelteDate(dateStr + "T00:00:00"),
 			events: eventsByDate[dateStr] || [],
 		}));
+	});
+
+	const agendaSections = $derived.by(() => {
+		if (viewMode !== "agenda") return [];
+		const today = new Date(todayIsoStr + "T00:00:00");
+		const buckets: Record<
+			"today" | "tomorrow" | "this_week" | "later",
+			typeof agendaDates
+		> = {
+			today: [],
+			tomorrow: [],
+			this_week: [],
+			later: [],
+		};
+		for (const group of agendaDates) {
+			const diff = Math.round(
+				(group.date.getTime() - today.getTime()) / (1000 * 60 * 60 * 24),
+			);
+			if (diff === 0) buckets.today.push(group);
+			else if (diff === 1) buckets.tomorrow.push(group);
+			else if (diff > 1 && diff <= 7) buckets.this_week.push(group);
+			else buckets.later.push(group);
+		}
+		const defs: {
+			key: "today" | "tomorrow" | "this_week" | "later";
+			label: string;
+		}[] = [
+			{ key: "today", label: t("calendar.group_today") },
+			{ key: "tomorrow", label: t("calendar.group_tomorrow") },
+			{ key: "this_week", label: t("calendar.group_this_week") },
+			{ key: "later", label: t("calendar.group_later") },
+		];
+		return defs
+			.filter((d) => buckets[d.key].length > 0)
+			.map((d) => ({ ...d, groups: buckets[d.key] }));
 	});
 
 	// Grouped releases for Wall Grid view
@@ -464,6 +612,7 @@
 			<!-- Filter Scope: Library vs All -->
 			<div class="pill-group">
 				<button
+					type="button"
 					class="pill-btn"
 					class:active={scopeFilter === "library"}
 					onclick={() => (scopeFilter = "library")}
@@ -471,6 +620,7 @@
 					{t("calendar.scope_library")}
 				</button>
 				<button
+					type="button"
 					class="pill-btn"
 					class:active={scopeFilter === "all"}
 					onclick={() => (scopeFilter = "all")}
@@ -479,24 +629,55 @@
 				</button>
 			</div>
 
-			<!-- Quick Filter: Active Watching Only -->
-			<button
-				type="button"
-				class="pill-btn active-watching-toggle"
-				class:active={activeOnly}
-				onclick={toggleActiveOnly}
-				title={t("calendar.active_only")}
-			>
-				<span class="active-dot" class:is-on={activeOnly}></span>
-				<span class="toggle-label">{t("calendar.active_only")}</span>
-				{#if watchingEventsCount > 0}
-					<span class="watching-count">{watchingEventsCount}</span>
-				{/if}
-			</button>
+			<!-- Library Status Multi-Filter -->
+			<div class="pill-group status-filter-group">
+				<button
+					type="button"
+					class="pill-btn"
+					class:active={activeStatuses.size === 0}
+					onclick={() => setStatusFilter("ALL")}
+				>
+					{t("calendar.status_all")}
+				</button>
+				<button
+					type="button"
+					class="pill-btn"
+					class:active={activeStatuses.has("WATCHING")}
+					onclick={() => setStatusFilter("WATCHING")}
+				>
+					<span>{t("calendar.status_watching")}</span>
+					{#if statusCounts.WATCHING > 0}
+						<span class="watching-count">{statusCounts.WATCHING}</span>
+					{/if}
+				</button>
+				<button
+					type="button"
+					class="pill-btn"
+					class:active={activeStatuses.has("PLANNED")}
+					onclick={() => setStatusFilter("PLANNED")}
+				>
+					<span>{t("calendar.status_planned")}</span>
+					{#if statusCounts.PLANNED > 0}
+						<span class="watching-count">{statusCounts.PLANNED}</span>
+					{/if}
+				</button>
+				<button
+					type="button"
+					class="pill-btn"
+					class:active={activeStatuses.has("HOLD")}
+					onclick={() => setStatusFilter("HOLD")}
+				>
+					<span>{t("calendar.status_hold")}</span>
+					{#if statusCounts.HOLD > 0}
+						<span class="watching-count">{statusCounts.HOLD}</span>
+					{/if}
+				</button>
+			</div>
 
 			<!-- Media Type: All / Movies / TV -->
 			<div class="pill-group">
 				<button
+					type="button"
 					class="pill-btn"
 					class:active={typeFilter === "all"}
 					onclick={() => (typeFilter = "all")}
@@ -504,6 +685,7 @@
 					{t("status.all")}
 				</button>
 				<button
+					type="button"
 					class="pill-btn"
 					class:active={typeFilter === "movie"}
 					onclick={() => (typeFilter = "movie")}
@@ -511,6 +693,7 @@
 					{t("profile.movies")}
 				</button>
 				<button
+					type="button"
 					class="pill-btn"
 					class:active={typeFilter === "tv"}
 					onclick={() => (typeFilter = "tv")}
@@ -522,6 +705,7 @@
 			<!-- View Mode: Month / Week / Wall / Agenda -->
 			<div class="pill-group view-switcher">
 				<button
+					type="button"
 					class="pill-btn"
 					class:active={viewMode === "month"}
 					onclick={() => setViewMode("month")}
@@ -529,6 +713,7 @@
 					{t("calendar.view_month")}
 				</button>
 				<button
+					type="button"
 					class="pill-btn"
 					class:active={viewMode === "week"}
 					onclick={() => setViewMode("week")}
@@ -536,6 +721,7 @@
 					{t("calendar.view_week")}
 				</button>
 				<button
+					type="button"
 					class="pill-btn"
 					class:active={viewMode === "wall"}
 					onclick={() => setViewMode("wall")}
@@ -543,6 +729,7 @@
 					{t("calendar.view_wall")}
 				</button>
 				<button
+					type="button"
 					class="pill-btn"
 					class:active={viewMode === "agenda"}
 					onclick={() => setViewMode("agenda")}
@@ -551,19 +738,31 @@
 				</button>
 			</div>
 
+			<!-- Hide Watched Toggle -->
+			<button
+				type="button"
+				class="pill-btn"
+				class:active={hideWatched}
+				onclick={toggleHideWatched}
+				title={t("calendar.hide_watched")}
+			>
+				<Icon i="check" wh={14} />
+				<span class="btn-label">{t("calendar.hide_watched")}</span>
+			</button>
+
 			<!-- Hide Spoilers Toggle -->
 			<button
 				type="button"
 				class="pill-btn"
 				class:active={hideSpoilers}
-				onclick={() => (hideSpoilers = !hideSpoilers)}
+				onclick={toggleHideSpoilers}
 				title={t("calendar.hide_spoilers")}
 			>
 				<Icon i={hideSpoilers ? "eye-closed" : "eye"} wh={14} />
 				<span class="btn-label">{t("calendar.hide_spoilers")}</span>
 			</button>
 
-			<!-- Export .ics & Live iCal Feed -->
+			<!-- Export .ics & Live iCal Subscribe Modal -->
 			<button
 				type="button"
 				class="pill-btn"
@@ -576,7 +775,7 @@
 			<button
 				type="button"
 				class="pill-btn"
-				onclick={handleCopyIcsFeedUrl}
+				onclick={() => (subscribeModalOpen = true)}
 				title={t("calendar.subscribe_ics")}
 			>
 				<Icon i="calendar" wh={14} />
@@ -585,6 +784,7 @@
 
 			<!-- Webhook Alerts Button -->
 			<button
+				type="button"
 				class="pill-btn webhook-btn"
 				class:has-webhook={!!store.userSettings?.calendarWebhookEnabled}
 				onclick={() => (webhookModalOpen = true)}
@@ -598,6 +798,77 @@
 			</button>
 		</div>
 	</header>
+
+	<!-- Today & Up Next Countdown Strip -->
+	{#if !loading && !error && upcomingHighlights.length > 0}
+		<section class="upcoming-strip" aria-label={t("calendar.upcoming_title")}>
+			<div class="upcoming-header">
+				<Icon i="clock" wh={15} />
+				<span>{t("calendar.upcoming_title")}</span>
+				<span class="upcoming-count">{upcomingHighlights.length}</span>
+			</div>
+			<div class="upcoming-scroll small-scrollbar">
+				{#each upcomingHighlights as item (item.ev.id)}
+					{@const poster = getPosterSrc(item.ev)}
+					{@const masked = isSpoilerMasked(item.ev)}
+					{@const isMarked = isEventWatched(item.ev)}
+					<a
+						href={resolve(getMediaHref(item.ev))}
+						class="upcoming-card"
+						class:is-today={item.diffDays === 0}
+						class:is-watched={isMarked}
+					>
+						<div class="upcoming-poster">
+							{#if poster}
+								<img src={poster} alt={item.ev.title} loading="lazy" />
+							{:else}
+								<div class="upcoming-fallback">
+									<Icon
+										i={item.ev.mediaType === "movie" ? "film" : "tv"}
+										wh={18}
+									/>
+								</div>
+							{/if}
+						</div>
+						<div class="upcoming-info">
+							<div class="upcoming-badges">
+								<span
+									class="countdown-pill"
+									class:is-today={item.diffDays === 0}
+								>
+									{item.countdownLabel}
+								</span>
+								{#if item.ev.isPremiere}
+									<span class="event-kind-pill premiere">
+										{item.ev.premiereType === "series"
+											? t("calendar.series_premiere")
+											: t("calendar.season_premiere")}
+									</span>
+								{:else if item.ev.isFinale}
+									<span class="event-kind-pill finale">
+										{t("calendar.season_finale")}
+									</span>
+								{/if}
+							</div>
+							<strong class="upcoming-title">{item.ev.title}</strong>
+							<span class="upcoming-sub">
+								{#if item.ev.episodeNumber}
+									S{item.ev.seasonNumber}E{item.ev.episodeNumber}
+									{#if item.ev.episodeName && !masked}
+										· {item.ev.episodeName}
+									{:else if masked}
+										· {t("calendar.spoiler_hidden")}
+									{/if}
+								{:else}
+									{t("dashboard.type_movie")}
+								{/if}
+							</span>
+						</div>
+					</a>
+				{/each}
+			</div>
+		</section>
+	{/if}
 
 	{#if error}
 		<Error
@@ -658,11 +929,13 @@
 							class="month-cell"
 							class:other-month={!day.isCurrentMonth}
 							class:is-today={day.isToday}
+							class:has-events={dayEvents.length > 0}
 						>
 							<div class="cell-top">
 								<span class="day-number">{day.date.getDate()}</span>
 								{#if dayEvents.length > 0}
 									<button
+										type="button"
 										class="plain day-count-badge"
 										onclick={() => openDayModal(day.dateStr, dayEvents)}
 										title="View all {dayEvents.length} releases"
@@ -674,48 +947,43 @@
 							</div>
 
 							<div class="cell-events small-scrollbar">
-								{#if dayEvents.length <= 3}
-									{#each dayEvents as ev (ev.id)}
-										<a
-											href={resolve(getMediaHref(ev))}
-											class="mini-event-chip"
-											class:is-show={ev.mediaType === "tv"}
-											title={`${ev.title}${ev.episodeNumber ? ` - S${ev.seasonNumber}E${ev.episodeNumber}` : ""}`}
-										>
-											<span class="chip-dot"></span>
-											<span class="chip-title">
-												{#if ev.episodeNumber}
-													S{ev.seasonNumber}E{ev.episodeNumber} {ev.title}
-												{:else}
-													{ev.title}
-												{/if}
-											</span>
-										</a>
-									{/each}
-								{:else}
-									{#each dayEvents.slice(0, 2) as ev (ev.id)}
-										<a
-											href={resolve(getMediaHref(ev))}
-											class="mini-event-chip"
-											class:is-show={ev.mediaType === "tv"}
-											title={`${ev.title}${ev.episodeNumber ? ` - S${ev.seasonNumber}E${ev.episodeNumber}` : ""}`}
-										>
-											<span class="chip-dot"></span>
-											<span class="chip-title">
-												{#if ev.episodeNumber}
-													S{ev.seasonNumber}E{ev.episodeNumber} {ev.title}
-												{:else}
-													{ev.title}
-												{/if}
-											</span>
-										</a>
-									{/each}
+								{#each dayEvents.slice(0, dayEvents.length <= 3 ? 3 : 2) as ev (ev.id)}
+									{@const isMarked = isEventWatched(ev)}
+									<a
+										href={resolve(getMediaHref(ev))}
+										class="mini-event-chip"
+										class:is-show={ev.mediaType === "tv"}
+										class:is-premiere={ev.isPremiere}
+										class:is-finale={ev.isFinale}
+										class:is-watched={isMarked}
+										title={`${ev.title}${ev.episodeNumber ? ` - S${ev.seasonNumber}E${ev.episodeNumber}` : ""}`}
+									>
+										<span class="chip-dot"></span>
+										<span class="chip-title">
+											{#if ev.episodeNumber}
+												S{ev.seasonNumber}E{ev.episodeNumber} {ev.title}
+											{:else}
+												{ev.title}
+											{/if}
+										</span>
+										{#if ev.isPremiere}
+											<span class="chip-tag premiere">P</span>
+										{:else if ev.isFinale}
+											<span class="chip-tag finale">F</span>
+										{/if}
+									</a>
+								{/each}
+								{#if dayEvents.length > 3}
 									<button
+										type="button"
 										class="plain more-events-btn"
 										onclick={() => openDayModal(day.dateStr, dayEvents)}
 										title="View all {dayEvents.length} releases for this day"
 									>
-										+{dayEvents.length - 2} more
+										{t("calendar.more_count").replace(
+											"{count}",
+											String(dayEvents.length - 2),
+										)}
 									</button>
 								{/if}
 							</div>
@@ -746,36 +1014,72 @@
 								{:else}
 									{#each dayEvents as ev (ev.id)}
 										{@const poster = getPosterSrc(ev)}
-										<a href={resolve(getMediaHref(ev))} class="week-event-card">
-											<div class="card-thumb">
-												{#if poster}
-													<img src={poster} alt={ev.title} loading="lazy" />
-												{:else}
-													<div class="fallback-icon">
-														<Icon
-															i={ev.mediaType === "movie" ? "film" : "tv"}
-															wh={20}
-														/>
-													</div>
-												{/if}
-											</div>
-											<div class="card-content">
-												<strong class="event-title">{ev.title}</strong>
-												{#if ev.episodeNumber}
-													<span class="ep-tag">
-														S{ev.seasonNumber} · E{ev.episodeNumber}
-													</span>
-													{#if ev.episodeName}
-														<span class="ep-name">{ev.episodeName}</span>
+										{@const isMarked = isEventWatched(ev)}
+										{@const isMarking = Boolean(markingEpisodeIds[ev.id])}
+										{@const masked = isSpoilerMasked(ev)}
+										<div class="week-event-card" class:is-watched={isMarked}>
+											<a href={resolve(getMediaHref(ev))} class="week-card-link">
+												<div class="card-thumb">
+													{#if poster}
+														<img src={poster} alt={ev.title} loading="lazy" />
+													{:else}
+														<div class="fallback-icon">
+															<Icon
+																i={ev.mediaType === "movie" ? "film" : "tv"}
+																wh={20}
+															/>
+														</div>
 													{/if}
-												{:else}
-													<span class="movie-tag">Movie Premiere</span>
-												{/if}
-												{#if ev.inLibrary && ev.status}
-													<span class="library-tag">{ev.status}</span>
-												{/if}
-											</div>
-										</a>
+												</div>
+												<div class="card-content">
+													<strong class="event-title">{ev.title}</strong>
+													<div class="week-tags-row">
+														{#if ev.episodeNumber}
+															<span class="ep-tag">
+																S{ev.seasonNumber}·E{ev.episodeNumber}
+															</span>
+														{:else}
+															<span class="movie-tag">{t("dashboard.type_movie")}</span>
+														{/if}
+														{#if ev.isPremiere}
+															<span class="event-kind-pill premiere">
+																{ev.premiereType === "series"
+																	? t("calendar.series_premiere")
+																	: t("calendar.season_premiere")}
+															</span>
+														{:else if ev.isFinale}
+															<span class="event-kind-pill finale">
+																{t("calendar.season_finale")}
+															</span>
+														{/if}
+													</div>
+													{#if ev.episodeNumber && ev.episodeName}
+														<span class="ep-name" class:spoiler-masked={masked}>
+															{masked ? t("calendar.spoiler_hidden") : ev.episodeName}
+														</span>
+													{/if}
+													{#if ev.inLibrary && ev.status}
+														<span class="library-tag">{ev.status}</span>
+													{/if}
+												</div>
+											</a>
+											{#if ev.mediaType === "tv" && ev.episodeNumber && ev.inLibrary}
+												<button
+													type="button"
+													class="plain week-watch-btn"
+													class:is-done={isMarked}
+													disabled={isMarking || isMarked}
+													onclick={(e) => markCalendarEpisodeWatched(ev, e)}
+													title={t("calendar.mark_watched")}
+												>
+													{#if isMarking}
+														<SpinnerTiny />
+													{:else}
+														<Icon i="check" wh={13} />
+													{/if}
+												</button>
+											{/if}
+										</div>
 									{/each}
 								{/if}
 							</div>
@@ -838,10 +1142,13 @@
 								<div class="wall-grid">
 									{#each group.events as ev (ev.id)}
 										{@const poster = getPosterSrc(ev)}
+										{@const isMarked = isEventWatched(ev)}
+										{@const masked = isSpoilerMasked(ev)}
 										<a
 											href={resolve(getMediaHref(ev))}
 											class="wall-card"
 											class:is-tv={ev.mediaType === "tv"}
+											class:is-watched={isMarked}
 										>
 											<div class="poster-container">
 												{#if poster}
@@ -865,7 +1172,17 @@
 													<span class="media-type-badge">
 														{ev.mediaType === "movie" ? "Filme" : "Série"}
 													</span>
-													{#if ev.episodeNumber}
+													{#if ev.isPremiere}
+														<span class="event-kind-pill premiere">
+															{ev.premiereType === "series"
+																? t("calendar.series_premiere")
+																: t("calendar.season_premiere")}
+														</span>
+													{:else if ev.isFinale}
+														<span class="event-kind-pill finale">
+															{t("calendar.season_finale")}
+														</span>
+													{:else if ev.episodeNumber}
 														<span class="ep-code-badge">
 															S{ev.seasonNumber} • E{ev.episodeNumber}
 														</span>
@@ -887,8 +1204,12 @@
 											<div class="card-meta">
 												<span class="title" title={ev.title}>{ev.title}</span>
 												{#if ev.episodeName}
-													<span class="ep-name" title={ev.episodeName}>
-														{ev.episodeName}
+													<span
+														class="ep-name"
+														class:spoiler-masked={masked}
+														title={masked ? t("calendar.spoiler_hidden") : ev.episodeName}
+													>
+														{masked ? t("calendar.spoiler_hidden") : ev.episodeName}
 													</span>
 												{/if}
 											</div>
@@ -904,7 +1225,7 @@
 			<!-- AGENDA VIEW -->
 		{:else if viewMode === "agenda"}
 			<div class="agenda-container">
-				{#if agendaDates.length === 0}
+				{#if agendaSections.length === 0}
 					<div class="empty-state">
 						<Icon i="calendar" wh={48} />
 						<h3>No scheduled releases</h3>
@@ -919,112 +1240,132 @@
 						{/if}
 					</div>
 				{:else}
-					{#each agendaDates as group (group.dateStr)}
-						<div class="agenda-group">
-							<div class="agenda-date-header">
-								<RelativeDateBadge date={group.date} size="md" />
-								<span class="agenda-date-main">
-									{group.date.toLocaleString(undefined, {
-										weekday: "long",
-										month: "long",
-										day: "numeric",
-										year: "numeric",
-									})}
-								</span>
-							</div>
-
-							<div class="agenda-events-list">
-								{#each group.events as ev (ev.id)}
-									{@const poster = getPosterSrc(ev)}
-									{@const isMarked = Boolean(watchedEpisodeIds[ev.id])}
-									{@const isMarking = Boolean(markingEpisodeIds[ev.id])}
-									{@const isOverdue =
-										ev.releaseDate < todayIsoStr &&
-										!isMarked &&
-										ev.status !== "FINISHED"}
-									<div class="agenda-event-card">
-										<a
-											href={resolve(getMediaHref(ev))}
-											class="agenda-event-link"
-										>
-											<div class="agenda-thumb">
-												{#if poster}
-													<img src={poster} alt={ev.title} loading="lazy" />
-												{:else}
-													<div class="fallback-icon">
-														<Icon
-															i={ev.mediaType === "movie" ? "film" : "tv"}
-															wh={24}
-														/>
-													</div>
-												{/if}
-											</div>
-
-											<div class="agenda-details">
-												<div class="agenda-top-row">
-													<h4 class="agenda-title">{ev.title}</h4>
-													<div class="agenda-badges">
-														{#if ev.episodeNumber}
-															<span class="badge ep">
-																S{ev.seasonNumber} · E{ev.episodeNumber}
-															</span>
-														{:else}
-															<span class="badge movie"
-																>{t("dashboard.type_movie")}</span
-															>
-														{/if}
-														{#if ev.inLibrary && ev.status}
-															<span class="badge status">{ev.status}</span>
-														{/if}
-														{#if isOverdue}
-															<span class="badge overdue"
-																>{t("calendar.overdue")}</span
-															>
-														{/if}
-													</div>
-												</div>
-
-												{#if ev.episodeName}
-													<span
-														class="agenda-ep-title"
-														class:spoiler-blur={hideSpoilers &&
-															ev.releaseDate >= todayIsoStr}
-														>{ev.episodeName}</span
-													>
-												{/if}
-
-												{#if ev.overview}
-													<p
-														class="agenda-overview"
-														class:spoiler-blur={hideSpoilers &&
-															ev.releaseDate >= todayIsoStr}
-													>
-														{ev.overview}
-													</p>
-												{/if}
-											</div>
-										</a>
-
-										{#if ev.mediaType === "tv" && ev.episodeNumber && ev.inLibrary}
-											<button
-												type="button"
-												class="agenda-watch-btn"
-												class:is-done={isMarked}
-												disabled={isMarking || isMarked}
-												onclick={(e) => markCalendarEpisodeWatched(ev, e)}
-												title={t("calendar.mark_watched")}
-											>
-												{#if isMarking}
-													<SpinnerTiny />
-												{:else}
-													<Icon i="check" wh={14} />
-												{/if}
-												<span>{t("calendar.mark_watched")}</span>
-											</button>
-										{/if}
+					{#each agendaSections as section (section.key)}
+						<div class="agenda-section-block">
+							<h3 class="agenda-section-heading">{section.label}</h3>
+							{#each section.groups as group (group.dateStr)}
+								<div class="agenda-group">
+									<div class="agenda-date-header">
+										<RelativeDateBadge date={group.date} size="md" />
+										<span class="agenda-date-main">
+											{group.date.toLocaleString(undefined, {
+												weekday: "long",
+												month: "long",
+												day: "numeric",
+												year: "numeric",
+											})}
+										</span>
 									</div>
-								{/each}
-							</div>
+
+									<div class="agenda-events-list">
+										{#each group.events as ev (ev.id)}
+											{@const poster = getPosterSrc(ev)}
+											{@const isMarked = isEventWatched(ev)}
+											{@const isMarking = Boolean(markingEpisodeIds[ev.id])}
+											{@const masked = isSpoilerMasked(ev)}
+											{@const isOverdue =
+												ev.releaseDate < todayIsoStr &&
+												!isMarked &&
+												ev.status !== "FINISHED"}
+											<div
+												class="agenda-event-card"
+												class:is-watched={isMarked}
+											>
+												<a
+													href={resolve(getMediaHref(ev))}
+													class="agenda-event-link"
+												>
+													<div class="agenda-thumb">
+														{#if poster}
+															<img src={poster} alt={ev.title} loading="lazy" />
+														{:else}
+															<div class="fallback-icon">
+																<Icon
+																	i={ev.mediaType === "movie" ? "film" : "tv"}
+																	wh={24}
+																/>
+															</div>
+														{/if}
+													</div>
+
+													<div class="agenda-details">
+														<div class="agenda-top-row">
+															<h4 class="agenda-title">{ev.title}</h4>
+															<div class="agenda-badges">
+																{#if ev.episodeNumber}
+																	<span class="badge ep">
+																		S{ev.seasonNumber} · E{ev.episodeNumber}
+																	</span>
+																{:else}
+																	<span class="badge movie"
+																		>{t("dashboard.type_movie")}</span
+																	>
+																{/if}
+																{#if ev.isPremiere}
+																	<span class="badge premiere">
+																		{ev.premiereType === "series"
+																			? t("calendar.series_premiere")
+																			: t("calendar.season_premiere")}
+																	</span>
+																{:else if ev.isFinale}
+																	<span class="badge finale">
+																		{t("calendar.season_finale")}
+																	</span>
+																{/if}
+																{#if ev.inLibrary && ev.status}
+																	<span class="badge status">{ev.status}</span>
+																{/if}
+																{#if isMarked}
+																	<span class="badge watched">
+																		{t("calendar.watched_done")}
+																	</span>
+																{:else if isOverdue}
+																	<span class="badge overdue"
+																		>{t("calendar.overdue")}</span
+																	>
+																{/if}
+															</div>
+														</div>
+
+														{#if ev.episodeName}
+															<span
+																class="agenda-ep-title"
+																class:spoiler-masked={masked}
+															>
+																{masked
+																	? t("calendar.spoiler_hidden")
+																	: ev.episodeName}
+															</span>
+														{/if}
+
+														{#if ev.overview && !masked}
+															<p class="agenda-overview">{ev.overview}</p>
+														{/if}
+													</div>
+												</a>
+
+												{#if ev.mediaType === "tv" && ev.episodeNumber && ev.inLibrary}
+													<button
+														type="button"
+														class="agenda-watch-btn"
+														class:is-done={isMarked}
+														disabled={isMarking || isMarked}
+														onclick={(e) => markCalendarEpisodeWatched(ev, e)}
+														title={t("calendar.mark_watched")}
+													>
+														{#if isMarking}
+															<SpinnerTiny />
+														{:else}
+															<Icon i="check" wh={14} />
+														{/if}
+														<span>{t("calendar.mark_watched")}</span>
+													</button>
+												{/if}
+											</div>
+										{/each}
+									</div>
+								</div>
+							{/each}
 						</div>
 					{/each}
 				{/if}
@@ -1039,10 +1380,19 @@
 			markingIds={markingEpisodeIds}
 			watchedIds={watchedEpisodeIds}
 			todayStr={todayIsoStr}
+			{hideSpoilers}
 			onClose={closeDayModal}
 			onMarkEpisodeWatched={markCalendarEpisodeWatched}
 		/>
 	{/if}
+
+	<CalendarSubscribeModal
+		bind:open={subscribeModalOpen}
+		{typeFilter}
+		statusesParam={statusFilterStr}
+		{hideWatched}
+		{hideSpoilers}
+	/>
 
 	<CalendarWebhookModal bind:open={webhookModalOpen} />
 </div>
@@ -2261,6 +2611,311 @@
 
 		&:hover {
 			filter: blur(0);
+		}
+	}
+
+	.spoiler-masked {
+		font-style: italic;
+		opacity: 0.7;
+	}
+
+	.is-watched {
+		opacity: 0.65;
+	}
+
+	/* Upcoming Countdown Hero Strip */
+	.upcoming-strip {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		padding: 14px 16px;
+		border-radius: $radius-md;
+		background: linear-gradient(
+			135deg,
+			rgba(99, 102, 241, 0.1),
+			rgba(15, 23, 42, 0.45)
+		);
+		border: 1px solid rgba(99, 102, 241, 0.28);
+	}
+
+	.upcoming-header {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		font-size: 13px;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+		color: $text-color;
+
+		.upcoming-count {
+			padding: 2px 7px;
+			border-radius: 999px;
+			font-size: 11px;
+			background: rgba(99, 102, 241, 0.25);
+			color: #c7d2fe;
+		}
+	}
+
+	.upcoming-scroll {
+		display: flex;
+		gap: 12px;
+		overflow-x: auto;
+		padding-bottom: 4px;
+		scroll-snap-type: x proximity;
+	}
+
+	.upcoming-card {
+		flex: 0 0 250px;
+		scroll-snap-align: start;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		padding: 8px 10px;
+		border-radius: $radius-md;
+		background: $card-bg;
+		border: 1px solid $card-border;
+		text-decoration: none;
+		color: inherit;
+		transition:
+			border-color $transition-fast,
+			transform $transition-fast;
+
+		&:hover {
+			border-color: $brand-color;
+			transform: translateY(-1px);
+		}
+
+		&.is-today {
+			border-color: rgba(16, 185, 129, 0.5);
+			background: rgba(16, 185, 129, 0.08);
+		}
+	}
+
+	.upcoming-poster {
+		width: 42px;
+		height: 62px;
+		border-radius: 6px;
+		overflow: hidden;
+		flex-shrink: 0;
+		background: $accent-color;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+
+		img {
+			width: 100%;
+			height: 100%;
+			object-fit: cover;
+		}
+	}
+
+	.upcoming-info {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		min-width: 0;
+		flex: 1;
+	}
+
+	.upcoming-badges {
+		display: flex;
+		align-items: center;
+		gap: 5px;
+		flex-wrap: wrap;
+	}
+
+	.countdown-pill {
+		font-size: 10px;
+		font-weight: 800;
+		padding: 2px 6px;
+		border-radius: 999px;
+		background: rgba(99, 102, 241, 0.2);
+		color: #a5b4fc;
+
+		&.is-today {
+			background: rgba(16, 185, 129, 0.22);
+			color: #6ee7b7;
+		}
+	}
+
+	.upcoming-title {
+		font-size: 13px;
+		font-weight: 700;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.upcoming-sub {
+		font-size: 11.5px;
+		color: $text-muted;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	/* Premiere & Finale Badges */
+	.event-kind-pill,
+	.badge.premiere,
+	.badge.finale,
+	.badge.watched {
+		font-size: 10px;
+		font-weight: 800;
+		padding: 2px 6px;
+		border-radius: 5px;
+		text-transform: uppercase;
+		letter-spacing: 0.03em;
+	}
+
+	.event-kind-pill.premiere,
+	.badge.premiere {
+		background: rgba(245, 158, 11, 0.2);
+		color: #fbbf24;
+		border: 1px solid rgba(245, 158, 11, 0.4);
+	}
+
+	.event-kind-pill.finale,
+	.badge.finale {
+		background: rgba(244, 63, 94, 0.2);
+		color: #fb7185;
+		border: 1px solid rgba(244, 63, 94, 0.4);
+	}
+
+	.badge.watched {
+		background: rgba(16, 185, 129, 0.2);
+		color: #6ee7b7;
+	}
+
+	.chip-tag {
+		font-size: 9px;
+		font-weight: 900;
+		padding: 1px 4px;
+		border-radius: 3px;
+		flex-shrink: 0;
+		margin-left: auto;
+
+		&.premiere {
+			background: rgba(245, 158, 11, 0.25);
+			color: #fbbf24;
+		}
+
+		&.finale {
+			background: rgba(244, 63, 94, 0.25);
+			color: #fb7185;
+		}
+	}
+
+	/* Week Card Link & Quick Watch */
+	.week-event-card {
+		display: flex;
+		align-items: stretch;
+		gap: 6px;
+		position: relative;
+
+		.week-card-link {
+			display: flex;
+			gap: 8px;
+			flex: 1;
+			min-width: 0;
+			text-decoration: none;
+			color: inherit;
+		}
+
+		.week-tags-row {
+			display: flex;
+			align-items: center;
+			gap: 4px;
+			flex-wrap: wrap;
+		}
+
+		.week-watch-btn {
+			align-self: flex-start;
+			width: 24px;
+			height: 24px;
+			padding: 0;
+			border-radius: 6px;
+			border: 1px solid $card-border;
+			background: $accent-color;
+			color: $text-muted;
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			flex-shrink: 0;
+
+			&:hover:not(:disabled) {
+				border-color: $success;
+				color: $success;
+			}
+
+			&.is-done {
+				background: rgba(16, 185, 129, 0.2);
+				border-color: $success;
+				color: $success;
+			}
+		}
+	}
+
+	/* Agenda Section Grouping */
+	.agenda-section-block {
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+		margin-bottom: 18px;
+	}
+
+	.agenda-section-heading {
+		margin: 0;
+		font-size: 14px;
+		font-weight: 800;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		color: $brand-color;
+		padding-bottom: 6px;
+		border-bottom: 1px solid $card-border;
+	}
+
+	/* Mobile Responsiveness */
+	@media (max-width: 720px) {
+		.calendar-page {
+			padding: 14px 10px 70px;
+			gap: 14px;
+		}
+
+		.calendar-toolbar {
+			gap: 10px;
+
+			.right-controls {
+				width: 100%;
+				flex-wrap: nowrap;
+				overflow-x: auto;
+				padding-bottom: 4px;
+				-webkit-overflow-scrolling: touch;
+			}
+		}
+
+		.month-cell {
+			min-height: 76px;
+			padding: 4px;
+
+			.mini-event-chip {
+				padding: 2px 4px;
+				font-size: 10px;
+			}
+		}
+
+		.week-grid {
+			display: flex;
+			overflow-x: auto;
+			scroll-snap-type: x mandatory;
+			gap: 10px;
+			padding-bottom: 6px;
+
+			.week-col {
+				flex: 0 0 78vw;
+				max-width: 300px;
+				scroll-snap-align: start;
+			}
 		}
 	}
 </style>

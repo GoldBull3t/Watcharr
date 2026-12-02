@@ -37,4 +37,8 @@ type CalendarEvent struct {
 	SeasonNumber  int    `json:"seasonNumber,omitempty"`
 	EpisodeNumber int    `json:"episodeNumber,omitempty"`
 	EpisodeName   string `json:"episodeName,omitempty"`
+	IsPremiere    bool   `json:"isPremiere,omitempty"`
+	PremiereType  string `json:"premiereType,omitempty"` // "series" | "season"
+	IsFinale      bool   `json:"isFinale,omitempty"`
+	Watched       bool   `json:"watched,omitempty"`
 }

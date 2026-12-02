@@ -357,6 +357,9 @@ export interface UserSettings {
 	calendarWebhookUrl?: string;
 	calendarWebhookEnabled?: boolean;
 	calendarWebhookFilter?: "all" | "movie" | "tv";
+	calendarView?: "month" | "week" | "agenda" | "wall";
+	calendarStatuses?: string;
+	calendarHideWatched?: boolean;
 	activityWebhookUrl?: string;
 	activityWebhookEnabled?: boolean;
 	activityWebhookFilter?: "all" | "finished" | "watching" | "rating";
@@ -1218,6 +1221,10 @@ export interface CalendarEvent {
 	seasonNumber?: number;
 	episodeNumber?: number;
 	episodeName?: string;
+	isPremiere?: boolean;
+	premiereType?: "series" | "season";
+	isFinale?: boolean;
+	watched?: boolean;
 }
 
 export interface FranchiseItem {

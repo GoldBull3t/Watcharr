@@ -67,6 +67,15 @@ func (s *Service) UserUpdate(userId uint, ur entity.UserSettings) (entity.UserSe
 	if ur.CalendarWebhookFilter != nil {
 		toUpdate["calendar_webhook_filter"] = *ur.CalendarWebhookFilter
 	}
+	if ur.CalendarView != nil {
+		toUpdate["calendar_view"] = *ur.CalendarView
+	}
+	if ur.CalendarStatuses != nil {
+		toUpdate["calendar_statuses"] = *ur.CalendarStatuses
+	}
+	if ur.CalendarHideWatched != nil {
+		toUpdate["calendar_hide_watched"] = *ur.CalendarHideWatched
+	}
 	if ur.ActivityWebhookUrl != nil {
 		toUpdate["activity_webhook_url"] = *ur.ActivityWebhookUrl
 	}
@@ -125,6 +134,9 @@ func (s *Service) UserGetSettings(userId uint) (entity.UserSettings, error) {
 		CalendarWebhookUrl:       user.CalendarWebhookUrl,
 		CalendarWebhookEnabled:   user.CalendarWebhookEnabled,
 		CalendarWebhookFilter:    user.CalendarWebhookFilter,
+		CalendarView:             user.CalendarView,
+		CalendarStatuses:         user.CalendarStatuses,
+		CalendarHideWatched:      user.CalendarHideWatched,
 		ActivityWebhookUrl:       user.ActivityWebhookUrl,
 		ActivityWebhookEnabled:   user.ActivityWebhookEnabled,
 		ActivityWebhookFilter:    user.ActivityWebhookFilter,

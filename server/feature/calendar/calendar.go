@@ -74,7 +74,7 @@ func (s *Service) GetEvents(userId uint, req domain.CalendarRequest) ([]domain.C
 
 	// Fetch user's library items (exclude soft-deleted and dropped)
 	var watchedItems []entity.Watched
-	err = s.db.Preload("Content").
+	err = s.db.Preload("Content").Preload("WatchedEpisodes").
 		Where("user_id = ? AND status != ?", userId, entity.DROPPED).
 		Find(&watchedItems).Error
 	if err != nil {
@@ -87,10 +87,20 @@ func (s *Service) GetEvents(userId uint, req domain.CalendarRequest) ([]domain.C
 		ct entity.ContentType
 	}
 	libraryMap := make(map[mediaKey]*entity.Watched)
+	watchedEpSet := make(map[uint]map[string]bool)
 	for i := range watchedItems {
 		w := &watchedItems[i]
 		if w.Content != nil {
 			libraryMap[mediaKey{id: w.Content.TmdbID, ct: w.Content.Type}] = w
+		}
+		if len(w.WatchedEpisodes) > 0 {
+			epMap := make(map[string]bool, len(w.WatchedEpisodes))
+			for _, ep := range w.WatchedEpisodes {
+				if ep.Status == entity.FINISHED {
+					epMap[fmt.Sprintf("%d-%d", ep.SeasonNumber, ep.EpisodeNumber)] = true
+				}
+			}
+			watchedEpSet[w.ID] = epMap
 		}
 	}
 
@@ -115,6 +125,7 @@ func (s *Service) GetEvents(userId uint, req domain.CalendarRequest) ([]domain.C
 						Overview:    w.Content.Overview,
 						InLibrary:   true,
 						Status:      string(w.Status),
+						Watched:     w.Status == entity.FINISHED,
 					}
 				}
 			}
@@ -174,28 +185,63 @@ func (s *Service) GetEvents(userId uint, req domain.CalendarRequest) ([]domain.C
 						poster = w.Content.PosterPath
 					}
 
+					seasonEpCounts := make(map[int]int, len(showDetails.Seasons))
+					for _, s := range showDetails.Seasons {
+						seasonEpCounts[s.SeasonNumber] = s.EpisodeCount
+					}
+					epWatchedMap := watchedEpSet[w.ID]
+
+					buildEpEvent := func(seasonNum, epNum int, epName, airDate, overview string, seasonMaxEp int) domain.CalendarEvent {
+						isPremiere := epNum == 1
+						premiereType := ""
+						if isPremiere {
+							if seasonNum == 1 {
+								premiereType = "series"
+							} else {
+								premiereType = "season"
+							}
+						}
+						maxEp := seasonEpCounts[seasonNum]
+						if seasonMaxEp > maxEp {
+							maxEp = seasonMaxEp
+						}
+						isFinale := maxEp > 0 && epNum == maxEp && epNum > 1
+						isWatched := epWatchedMap != nil && epWatchedMap[fmt.Sprintf("%d-%d", seasonNum, epNum)]
+						return domain.CalendarEvent{
+							ID:            fmt.Sprintf("tv-%d-s%d-e%d", w.Content.TmdbID, seasonNum, epNum),
+							MediaID:       w.Content.TmdbID,
+							MediaType:     "tv",
+							Title:         showDetails.Name,
+							ReleaseDate:   airDate,
+							PosterPath:    poster,
+							BackdropPath:  showDetails.BackdropPath,
+							Overview:      overview,
+							InLibrary:     true,
+							Status:        string(w.Status),
+							SeasonNumber:  seasonNum,
+							EpisodeNumber: epNum,
+							EpisodeName:   epName,
+							IsPremiere:    isPremiere,
+							PremiereType:  premiereType,
+							IsFinale:      isFinale,
+							Watched:       isWatched,
+						}
+					}
+
 					var showEvents []domain.CalendarEvent
 
 					// Check NextEpisodeToAir
 					if showDetails.NextEpisodeToAir != nil && showDetails.NextEpisodeToAir.AirDate != "" {
 						air := showDetails.NextEpisodeToAir.AirDate
 						if air >= req.Start && air <= req.End {
-							evID := fmt.Sprintf("tv-%d-s%d-e%d", w.Content.TmdbID, showDetails.NextEpisodeToAir.SeasonNumber, showDetails.NextEpisodeToAir.EpisodeNumber)
-							showEvents = append(showEvents, domain.CalendarEvent{
-								ID:            evID,
-								MediaID:       w.Content.TmdbID,
-								MediaType:     "tv",
-								Title:         showDetails.Name,
-								ReleaseDate:   air,
-								PosterPath:    poster,
-								BackdropPath:  showDetails.BackdropPath,
-								Overview:      showDetails.NextEpisodeToAir.Overview,
-								InLibrary:     true,
-								Status:        string(w.Status),
-								SeasonNumber:  showDetails.NextEpisodeToAir.SeasonNumber,
-								EpisodeNumber: showDetails.NextEpisodeToAir.EpisodeNumber,
-								EpisodeName:   showDetails.NextEpisodeToAir.Name,
-							})
+							showEvents = append(showEvents, buildEpEvent(
+								showDetails.NextEpisodeToAir.SeasonNumber,
+								showDetails.NextEpisodeToAir.EpisodeNumber,
+								showDetails.NextEpisodeToAir.Name,
+								air,
+								showDetails.NextEpisodeToAir.Overview,
+								0,
+							))
 						}
 					}
 
@@ -203,22 +249,14 @@ func (s *Service) GetEvents(userId uint, req domain.CalendarRequest) ([]domain.C
 					if showDetails.LastEpisodeToAir.AirDate != "" {
 						air := showDetails.LastEpisodeToAir.AirDate
 						if air >= req.Start && air <= req.End {
-							evID := fmt.Sprintf("tv-%d-s%d-e%d", w.Content.TmdbID, showDetails.LastEpisodeToAir.SeasonNumber, showDetails.LastEpisodeToAir.EpisodeNumber)
-							showEvents = append(showEvents, domain.CalendarEvent{
-								ID:            evID,
-								MediaID:       w.Content.TmdbID,
-								MediaType:     "tv",
-								Title:         showDetails.Name,
-								ReleaseDate:   air,
-								PosterPath:    poster,
-								BackdropPath:  showDetails.BackdropPath,
-								Overview:      showDetails.LastEpisodeToAir.Overview,
-								InLibrary:     true,
-								Status:        string(w.Status),
-								SeasonNumber:  showDetails.LastEpisodeToAir.SeasonNumber,
-								EpisodeNumber: showDetails.LastEpisodeToAir.EpisodeNumber,
-								EpisodeName:   showDetails.LastEpisodeToAir.Name,
-							})
+							showEvents = append(showEvents, buildEpEvent(
+								showDetails.LastEpisodeToAir.SeasonNumber,
+								showDetails.LastEpisodeToAir.EpisodeNumber,
+								showDetails.LastEpisodeToAir.Name,
+								air,
+								showDetails.LastEpisodeToAir.Overview,
+								0,
+							))
 						}
 					}
 
@@ -240,24 +278,22 @@ func (s *Service) GetEvents(userId uint, req domain.CalendarRequest) ([]domain.C
 							if seasonEligible {
 								seasonDetails, err := s.tmdb.SeasonDetails(strconv.Itoa(w.Content.TmdbID), strconv.Itoa(latestSeason.SeasonNumber))
 								if err == nil {
+									seasonMaxEp := 0
+									for _, ep := range seasonDetails.Episodes {
+										if ep.EpisodeNumber > seasonMaxEp {
+											seasonMaxEp = ep.EpisodeNumber
+										}
+									}
 									for _, ep := range seasonDetails.Episodes {
 										if ep.AirDate != "" && ep.AirDate >= req.Start && ep.AirDate <= req.End {
-											evID := fmt.Sprintf("tv-%d-s%d-e%d", w.Content.TmdbID, ep.SeasonNumber, ep.EpisodeNumber)
-											showEvents = append(showEvents, domain.CalendarEvent{
-												ID:            evID,
-												MediaID:       w.Content.TmdbID,
-												MediaType:     "tv",
-												Title:         showDetails.Name,
-												ReleaseDate:   ep.AirDate,
-												PosterPath:    poster,
-												BackdropPath:  showDetails.BackdropPath,
-												Overview:      ep.Overview,
-												InLibrary:     true,
-												Status:        string(w.Status),
-												SeasonNumber:  ep.SeasonNumber,
-												EpisodeNumber: ep.EpisodeNumber,
-												EpisodeName:   ep.Name,
-											})
+											showEvents = append(showEvents, buildEpEvent(
+												ep.SeasonNumber,
+												ep.EpisodeNumber,
+												ep.Name,
+												ep.AirDate,
+												ep.Overview,
+												seasonMaxEp,
+											))
 										}
 									}
 								}
@@ -352,6 +388,8 @@ func (s *Service) GetEvents(userId uint, req domain.CalendarRequest) ([]domain.C
 									Overview:     sh.Overview,
 									InLibrary:    inLib,
 									Status:       status,
+									IsPremiere:   true,
+									PremiereType: "series",
 								}
 							}
 						}

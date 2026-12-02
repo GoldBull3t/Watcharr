@@ -94,6 +94,12 @@ type UserSettings struct {
 	CalendarWebhookEnabled *bool `gorm:"default:false" json:"calendarWebhookEnabled"`
 	// Calendar release filter ("all", "movie", "tv")
 	CalendarWebhookFilter *string `gorm:"default:'all'" json:"calendarWebhookFilter"`
+	// Synced calendar view preference ("month", "week", "agenda", "wall")
+	CalendarView *string `gorm:"default:'month'" json:"calendarView"`
+	// Synced calendar status filter (e.g. "ALL" or "WATCHING,PLANNED")
+	CalendarStatuses *string `gorm:"default:'ALL'" json:"calendarStatuses"`
+	// Synced toggle to hide already watched episodes/movies in calendar
+	CalendarHideWatched *bool `gorm:"default:false" json:"calendarHideWatched"`
 	// Webhook URL for Real-Time Activity notifications (Home Assistant, Discord, Ntfy, Generic)
 	ActivityWebhookUrl *string `gorm:"default:''" json:"activityWebhookUrl"`
 	// Enable/disable automated activity webhook notifications
