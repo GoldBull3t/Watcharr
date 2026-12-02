@@ -100,6 +100,10 @@ type UserSettings struct {
 	ActivityWebhookEnabled *bool `gorm:"default:false" json:"activityWebhookEnabled"`
 	// Activity webhook filter ("all", "finished", "watching", "rating")
 	ActivityWebhookFilter *string `gorm:"default:'all'" json:"activityWebhookFilter"`
+	// JSON array of user's saved Smart Collections
+	SmartCollections *string `gorm:"default:''" json:"smartCollections"`
+	// JSON array of user's subscribed TMDB streaming provider IDs
+	StreamingProviders *string `gorm:"default:''" json:"streamingProviders"`
 	// Rating system user wants to use (frontend only).
 	// RatingSystem enum in frontend maxes out at 3, so just max=3 on this and we should be gut.
 	RatingSystem *int `json:"ratingSystem" binding:"omitempty,max=3"`

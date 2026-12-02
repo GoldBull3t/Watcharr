@@ -1,6 +1,7 @@
 <script lang="ts">
-	import type { GameCompletionStatus, Media, Watched } from "@/types";
+	import type { Activity, GameCompletionStatus, Media, Watched } from "@/types";
 	import Icon from "@/lib/Icon.svelte";
+	import { req } from "@/lib/util/api";
 	import { t } from "@/lib/i18n";
 
 	interface Props {
@@ -138,36 +139,45 @@
 		total: number;
 	}
 
-	let sessions = $state<PlaySession[]>([]);
-
-	$effect(() => {
-		const gid = game?.ids?.igdb;
-		if (!gid || typeof localStorage === "undefined") {
-			sessions = [];
-			return;
+	let sessions = $derived.by<PlaySession[]>(() => {
+		const acts = watched?.activity || [];
+		const parsed: PlaySession[] = [];
+		for (const a of acts) {
+			if (!a.data || !a.data.startsWith("{")) continue;
+			try {
+				const d = JSON.parse(a.data);
+				if (d?.gameSession && typeof d.delta === "number") {
+					parsed.push({
+						date: a.customDate || a.createdAt,
+						delta: d.delta,
+						total: d.total ?? 0,
+					});
+				}
+			} catch {}
 		}
-		try {
-			const raw = localStorage.getItem(`watcharr_game_sessions_${gid}`);
-			sessions = raw ? JSON.parse(raw) : [];
-		} catch {
-			sessions = [];
+		if (parsed.length > 0) {
+			return parsed
+				.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+				.slice(0, 5);
 		}
+		return [];
 	});
 
-	function recordSession(delta: number, total: number) {
-		const gid = game?.ids?.igdb;
-		if (!gid || delta <= 0 || typeof localStorage === "undefined") return;
-		const next: PlaySession[] = [
-			{ date: new Date().toISOString(), delta, total },
-			...sessions,
-		].slice(0, 5);
-		sessions = next;
+	async function recordSession(delta: number, total: number) {
+		if (!watched?.id || delta <= 0) return;
 		try {
-			localStorage.setItem(
-				`watcharr_game_sessions_${gid}`,
-				JSON.stringify(next),
+			const created = await req.post<Activity>(
+				`/activity/${watched.id}/game-session`,
+				{ delta, total },
 			);
-		} catch {}
+			if (created && watched) {
+				watched.activity = watched.activity
+					? [created, ...watched.activity]
+					: [created];
+			}
+		} catch {
+			// non-blocking
+		}
 	}
 
 	async function adjustHours(delta: number) {

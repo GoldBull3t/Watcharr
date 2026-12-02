@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Spinner from "@/lib/Spinner.svelte";
-	import { req } from "@/lib/util/api";
+	import { req, updateUserSetting } from "@/lib/util/api";
+	import { store } from "@/store.svelte";
 	import Poster from "@/lib/poster/Poster.svelte";
 	import Icon from "@/lib/Icon.svelte";
 	import MediaTypeFilter from "@/lib/search/MediaTypeFilter.svelte";
@@ -36,16 +37,21 @@
 	let selectedYear = $state("");
 	let selectedMinRating = $state(0);
 	let myServicesOnly = $state(false);
-	let selectedProviderIds = $state<string[]>(
-		(() => {
-			if (typeof localStorage === "undefined") return ["8", "9", "337"];
+	let selectedProviderIds = $derived.by<string[]>(() => {
+		const raw = store.userSettings?.streamingProviders;
+		if (raw) {
 			try {
-				const raw = localStorage.getItem("watcharr_my_providers");
-				if (raw) return JSON.parse(raw);
+				return JSON.parse(raw);
 			} catch {}
-			return ["8", "9", "337"];
-		})(),
-	);
+		}
+		if (typeof localStorage !== "undefined") {
+			try {
+				const ls = localStorage.getItem("watcharr_my_providers");
+				if (ls) return JSON.parse(ls);
+			} catch {}
+		}
+		return ["8", "9", "337"];
+	});
 
 	const streamingProviders = [
 		{ id: "8", name: "Netflix" },
@@ -57,16 +63,15 @@
 	];
 
 	function toggleProvider(id: string) {
-		if (selectedProviderIds.includes(id)) {
-			selectedProviderIds = selectedProviderIds.filter((p) => p !== id);
-		} else {
-			selectedProviderIds = [...selectedProviderIds, id];
-		}
+		const next = selectedProviderIds.includes(id)
+			? selectedProviderIds.filter((p) => p !== id)
+			: [...selectedProviderIds, id];
+		const serialized = JSON.stringify(next);
 		if (typeof localStorage !== "undefined") {
-			localStorage.setItem(
-				"watcharr_my_providers",
-				JSON.stringify(selectedProviderIds),
-			);
+			localStorage.setItem("watcharr_my_providers", serialized);
+		}
+		if (store.userSettings) {
+			updateUserSetting("streamingProviders", serialized);
 		}
 		if (myServicesOnly) {
 			dataLoader.runFn(PaginatedLoaderRunFnAction.Reset);

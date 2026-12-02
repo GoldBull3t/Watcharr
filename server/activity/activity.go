@@ -129,3 +129,35 @@ func AddRewatch(
 	}
 	return act, nil
 }
+
+func AddGameSession(
+	db *gorm.DB,
+	userId uint,
+	watchedId uint,
+	delta float64,
+	total float64,
+) (entity.Activity, error) {
+	if watchedId == 0 || delta <= 0 {
+		return entity.Activity{}, errors.New("invalid game session params")
+	}
+	var w entity.Watched
+	if err := db.Where("id = ? AND user_id = ?", watchedId, userId).First(&w).Error; err != nil {
+		return entity.Activity{}, errors.New("watched entry not found")
+	}
+	payload, _ := json.Marshal(map[string]any{
+		"gameSession": true,
+		"delta":       delta,
+		"total":       total,
+	})
+	act := entity.Activity{
+		UserID:      userId,
+		WatchedID:   watchedId,
+		Type:        entity.STATUS_CHANGED,
+		Data:        string(payload),
+		CountAsPlay: false,
+	}
+	if err := db.Create(&act).Error; err != nil {
+		return entity.Activity{}, errors.New("failed to record game session")
+	}
+	return act, nil
+}

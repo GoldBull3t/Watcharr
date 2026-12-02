@@ -30,8 +30,34 @@ func (r *Router) AddRoutes() {
 
 	activity.GET(":watchedId", r.GetActivity)
 	activity.POST(":watchedId/rewatch", r.AddRewatch)
+	activity.POST(":watchedId/game-session", r.AddGameSession)
 	activity.PUT(":id", r.UpdateActivity)
 	activity.DELETE(":id", r.DeleteActivity)
+}
+
+type gameSessionRequest struct {
+	Delta float64 `json:"delta"`
+	Total float64 `json:"total"`
+}
+
+func (r *Router) AddGameSession(c *gin.Context) {
+	watchedId, err := strconv.ParseUint(c.Param("watchedId"), 10, 32)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, router.ErrorResponse{Error: "invalid watched id"})
+		return
+	}
+	var body gameSessionRequest
+	if err := c.ShouldBindJSON(&body); err != nil {
+		c.JSON(http.StatusBadRequest, router.ErrorResponse{Error: "invalid game session payload"})
+		return
+	}
+	userId := c.MustGet("userId").(uint)
+	act, err := activity.AddGameSession(r.br.DB, userId, uint(watchedId), body.Delta, body.Total)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, router.ErrorResponse{Error: err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, act)
 }
 
 type rewatchRequest struct {

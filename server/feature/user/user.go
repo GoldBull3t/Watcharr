@@ -76,6 +76,12 @@ func (s *Service) UserUpdate(userId uint, ur entity.UserSettings) (entity.UserSe
 	if ur.ActivityWebhookFilter != nil {
 		toUpdate["activity_webhook_filter"] = *ur.ActivityWebhookFilter
 	}
+	if ur.SmartCollections != nil {
+		toUpdate["smart_collections"] = *ur.SmartCollections
+	}
+	if ur.StreamingProviders != nil {
+		toUpdate["streaming_providers"] = *ur.StreamingProviders
+	}
 
 	if len(toUpdate) > 0 {
 		res := s.db.Model(&entity.User{}).Where("id = ?", userId).Updates(toUpdate)
@@ -122,6 +128,8 @@ func (s *Service) UserGetSettings(userId uint) (entity.UserSettings, error) {
 		ActivityWebhookUrl:       user.ActivityWebhookUrl,
 		ActivityWebhookEnabled:   user.ActivityWebhookEnabled,
 		ActivityWebhookFilter:    user.ActivityWebhookFilter,
+		SmartCollections:         user.SmartCollections,
+		StreamingProviders:       user.StreamingProviders,
 	}, nil
 }
 

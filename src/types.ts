@@ -360,6 +360,8 @@ export interface UserSettings {
 	activityWebhookUrl?: string;
 	activityWebhookEnabled?: boolean;
 	activityWebhookFilter?: "all" | "finished" | "watching" | "rating";
+	smartCollections?: string;
+	streamingProviders?: string;
 	ratingSystem?: RatingSystem;
 	/**
 	 * A rating step decided by the user, only

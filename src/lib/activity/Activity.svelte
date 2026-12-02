@@ -68,6 +68,9 @@
 		episode?: number;
 		rewatch?: boolean;
 		note?: string;
+		gameSession?: boolean;
+		delta?: number;
+		total?: number;
 	}
 
 	function safeJsonParse(str: string | undefined): ActivityPayload | undefined {
@@ -125,6 +128,9 @@
 					let status = a.data;
 					if (a.data.startsWith("{")) {
 						const data = safeJsonParse(a.data);
+						if (data?.gameSession && data.delta) {
+							return `Played +${data.delta}h (${data.total ?? 0}h total)`;
+						}
 						if (data?.rewatch) {
 							return `${t("activity.rewatched_label")}${data.note ? ` — "${data.note}"` : ""}`;
 						}

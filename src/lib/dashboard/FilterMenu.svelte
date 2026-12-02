@@ -3,6 +3,7 @@
 	import Menu, { type MenuConfig } from "../Menu.svelte";
 	import { t } from "@/lib/i18n";
 	import { notify } from "@/lib/util/notify";
+	import { updateUserSetting } from "@/lib/util/api";
 
 	interface SmartCollection {
 		id: string;
@@ -12,22 +13,31 @@
 	}
 
 	let smartListName = $state("");
-	let smartLists = $state<SmartCollection[]>(
-		(() => {
-			if (typeof localStorage === "undefined") return [];
+	let smartLists = $derived.by<SmartCollection[]>(() => {
+		const raw = store.userSettings?.smartCollections;
+		if (raw) {
 			try {
-				const raw = localStorage.getItem("watcharr_smart_collections");
-				return raw ? JSON.parse(raw) : [];
+				return JSON.parse(raw);
 			} catch {
 				return [];
 			}
-		})(),
-	);
+		}
+		if (typeof localStorage !== "undefined") {
+			try {
+				const ls = localStorage.getItem("watcharr_smart_collections");
+				if (ls) return JSON.parse(ls);
+			} catch {}
+		}
+		return [];
+	});
 
 	function persistSmartLists(next: SmartCollection[]) {
-		smartLists = next;
+		const serialized = JSON.stringify(next);
 		if (typeof localStorage !== "undefined") {
-			localStorage.setItem("watcharr_smart_collections", JSON.stringify(next));
+			localStorage.setItem("watcharr_smart_collections", serialized);
+		}
+		if (store.userSettings) {
+			updateUserSetting("smartCollections", serialized);
 		}
 	}
 
