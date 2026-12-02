@@ -299,6 +299,47 @@ export const en = {
 	"addon.regen_error": "Failed to generate new API key.",
 	"addon.regen_btn": "Regenerate Access Key",
 	"addon.load_key_error": "Could not load user API key.",
+
+	"nav.greeting": "Hi, {name}!",
+	"nav.in_list": "In List",
+	"nav.view_all_results": "View all results for",
+	"nav.no_results_for": 'No results for "{query}"',
+	"nav.clear_search": "Clear search",
+	"nav.offline_title": "Offline - Reading from local cache",
+
+	"sort.title": "Sort Order",
+	"sort.date_added": "Date Added",
+	"sort.last_changed": "Last Changed",
+	"sort.last_finished": "Last Finished",
+	"sort.rating": "Rating",
+	"sort.alpha": "Alphabetical",
+	"sort.release_date": "Release Date",
+	"sort.asc": "Ascending",
+	"sort.desc": "Descending",
+
+	"details.title": "Shown Details",
+	"details.status_rating": "Status & Rating",
+	"details.watching_season": "Watching Season",
+	"details.date_added": "Date Added",
+	"details.date_modified": "Date Modified",
+
+	"filter.reset_all": "Reset all",
+	"filter.media_type": "Media Type",
+	"filter.release_year": "Release Year",
+	"filter.all_years": "All Years",
+	"filter.min_rating": "Minimum Rating",
+	"filter.all_ratings": "All Ratings",
+	"filter.genre": "Genre",
+	"filter.all_genres": "All Genres",
+	"filter.production_status": "Production Status",
+	"filter.all_production": "All Production Statuses",
+	"filter.prod_canceled": "Canceled by Producers",
+	"filter.prod_returning": "Returning Series",
+	"filter.prod_ended": "Ended",
+	"filter.tags": "Tags / Lists",
+
+	"dashboard.other_statuses": "Other Statuses",
+	"dashboard.filter_by_title": "Filter library by title",
 } as const;
 
 export type TranslationKey = keyof typeof en;

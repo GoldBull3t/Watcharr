@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { store, clearSecondaryFilters } from "@/store.svelte";
 	import Menu, { type MenuConfig } from "../Menu.svelte";
+	import { t } from "@/lib/i18n";
 
 	interface Props {
 		menuConfig?: MenuConfig;
@@ -113,14 +114,16 @@
 					class="plain reset-all-btn"
 					onclick={() => clearSecondaryFilters()}
 				>
-					Reset all
+					{t("filter.reset_all")}
 				</button>
 			{/if}
 		</div>
 
 		<!-- Media Type Segmented Pills -->
 		<div class="filter-group">
-			<label class="group-label" for="filter-type-all">Media Type</label>
+			<label class="group-label" for="filter-type-all">
+				{t("filter.media_type")}
+			</label>
 			<div class="type-pill-group">
 				<button
 					id="filter-type-all"
@@ -130,7 +133,7 @@
 						store.activeFilters.type.length === 0}
 					onclick={() => setTypeFilter("all")}
 				>
-					All
+					{t("profile.all")}
 				</button>
 				<button
 					type="button"
@@ -138,7 +141,7 @@
 					class:active={store.activeFilters?.type?.includes("movie")}
 					onclick={() => setTypeFilter("movie")}
 				>
-					Movies
+					{t("profile.movies")}
 				</button>
 				<button
 					type="button"
@@ -146,7 +149,7 @@
 					class:active={store.activeFilters?.type?.includes("tv")}
 					onclick={() => setTypeFilter("tv")}
 				>
-					Shows
+					{t("profile.shows")}
 				</button>
 				{#if store.serverFeatures?.games}
 					<button
@@ -155,7 +158,7 @@
 						class:active={store.activeFilters?.type?.includes("game")}
 						onclick={() => setTypeFilter("game")}
 					>
-						Games
+						{t("profile.games")}
 					</button>
 				{/if}
 			</div>
@@ -163,7 +166,9 @@
 
 		<!-- Release Year -->
 		<div class="filter-group">
-			<label class="group-label" for="filter-year">Release Year</label>
+			<label class="group-label" for="filter-year">
+				{t("filter.release_year")}
+			</label>
 			<select
 				id="filter-year"
 				class="filter-select"
@@ -174,9 +179,9 @@
 					const val = (e.target as HTMLSelectElement).value;
 					setYearFilter(val === "all" ? undefined : parseInt(val));
 				}}
-				aria-label="Filter by release year"
+				aria-label={t("filter.release_year")}
 			>
-				<option value="all">All Years</option>
+				<option value="all">{t("filter.all_years")}</option>
 				{#each years as y}
 					<option value={String(y)}>{y}</option>
 				{/each}
@@ -185,7 +190,9 @@
 
 		<!-- Minimum Rating -->
 		<div class="filter-group">
-			<label class="group-label" for="filter-rating">Minimum Rating</label>
+			<label class="group-label" for="filter-rating">
+				{t("filter.min_rating")}
+			</label>
 			<select
 				id="filter-rating"
 				class="filter-select"
@@ -196,19 +203,19 @@
 					const val = (e.target as HTMLSelectElement).value;
 					setRatingFilter(val === "all" ? undefined : parseFloat(val));
 				}}
-				aria-label="Filter by minimum rating"
+				aria-label={t("filter.min_rating")}
 			>
-				<option value="all">All Ratings</option>
-				<option value="9">★ 9+ Outstanding</option>
-				<option value="8">★ 8+ Great</option>
-				<option value="7">★ 7+ Good</option>
-				<option value="6">★ 6+ Decent</option>
+				<option value="all">{t("filter.all_ratings")}</option>
+				<option value="9">★ 9+</option>
+				<option value="8">★ 8+</option>
+				<option value="7">★ 7+</option>
+				<option value="6">★ 6+</option>
 			</select>
 		</div>
 
 		<!-- Genre -->
 		<div class="filter-group">
-			<label class="group-label" for="filter-genre">Genre</label>
+			<label class="group-label" for="filter-genre">{t("filter.genre")}</label>
 			<select
 				id="filter-genre"
 				class="filter-select"
@@ -217,9 +224,9 @@
 					const val = (e.target as HTMLSelectElement).value;
 					setGenreFilter(val === "all" ? undefined : val);
 				}}
-				aria-label="Filter by genre"
+				aria-label={t("filter.genre")}
 			>
-				<option value="all">All Genres</option>
+				<option value="all">{t("filter.all_genres")}</option>
 				{#each genres as g}
 					<option value={g}>{g}</option>
 				{/each}
@@ -231,11 +238,11 @@
 			</select>
 		</div>
 
-		<!-- Production Status (Canceladas pela produtora, etc.) -->
+		<!-- Production Status -->
 		<div class="filter-group">
-			<label class="group-label" for="filter-production-status"
-				>Production Status</label
-			>
+			<label class="group-label" for="filter-production-status">
+				{t("filter.production_status")}
+			</label>
 			<select
 				id="filter-production-status"
 				class="filter-select"
@@ -244,12 +251,12 @@
 					const val = (e.target as HTMLSelectElement).value;
 					setProductionStatusFilter(val === "all" ? undefined : val);
 				}}
-				aria-label="Filter by production status"
+				aria-label={t("filter.production_status")}
 			>
-				<option value="all">All Production Statuses</option>
-				<option value="canceled">❌ Cancelada pelos Produtores</option>
-				<option value="returning">📺 Em Exibição (Novas Temporadas)</option>
-				<option value="ended">✅ Terminada (Com Final)</option>
+				<option value="all">{t("filter.all_production")}</option>
+				<option value="canceled">{t("filter.prod_canceled")}</option>
+				<option value="returning">{t("filter.prod_returning")}</option>
+				<option value="ended">{t("filter.prod_ended")}</option>
 			</select>
 		</div>
 
@@ -257,7 +264,7 @@
 		{#if store.tags && store.tags.length > 0}
 			<div class="filter-group">
 				<div class="tag-header-row">
-					<span class="group-label">Tags / Listas</span>
+					<span class="group-label">{t("filter.tags")}</span>
 					{#if (store.activeFilters?.tags || []).length > 1}
 						<button
 							type="button"

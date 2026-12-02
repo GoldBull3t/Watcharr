@@ -461,15 +461,6 @@
 					<Icon i="calendar" wh={16} />
 					<span>{t("nav.calendar")}</span>
 				</a>
-				<a
-					href={resolve("/franchise")}
-					class="nav-link {page.url?.pathname.startsWith('/franchise')
-						? 'active'
-						: ''}"
-				>
-					<Icon i="reel" wh={16} />
-					<span>Sagas</span>
-				</a>
 			</div>
 		</div>
 		<div class="search" class:is-focused={navSearchFocused}>
@@ -507,7 +498,7 @@
 						navSearchResults = [];
 						mainSearchEl?.focus();
 					}}
-					aria-label="Clear search"
+					aria-label={t("nav.clear_search")}
 				>
 					<Icon i="close" wh={13} />
 				</button>
@@ -554,7 +545,9 @@
 												{/each}
 											</span>
 											{#if item.watched}
-												<span class="preview-watched-tag">Na Lista</span>
+												<span class="preview-watched-tag"
+													>{t("nav.in_list")}</span
+												>
 											{/if}
 										</div>
 										<div class="preview-sub">
@@ -580,16 +573,19 @@
 								onclick={() => submitFullSearch()}
 							>
 								<span
-									>Ver todos os resultados para <strong
-										>"{navSearchQuery.trim()}"</strong
-									></span
+									>{t("nav.view_all_results")}
+									<strong>"{navSearchQuery.trim()}"</strong></span
 								>
 								<kbd>Enter ↵</kbd>
 							</button>
 						</div>
 					{:else if !navSearchLoading}
 						<div class="preview-empty">
-							<span>Nenhum resultado para "{navSearchQuery.trim()}"</span>
+							<span
+								>{t("nav.no_results_for", {
+									query: navSearchQuery.trim(),
+								})}</span
+							>
 						</div>
 					{/if}
 				</div>
@@ -601,7 +597,7 @@
 					class="offline-pill"
 					role="status"
 					aria-live="polite"
-					title="Offline - Modo de leitura a partir da cache"
+					title={t("nav.offline_title")}
 				>
 					<span class="offline-dot"></span>
 					<span>Offline</span>

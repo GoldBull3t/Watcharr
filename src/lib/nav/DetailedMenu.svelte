@@ -3,6 +3,7 @@
 	import type { WLDetailedViewOption } from "@/types";
 	import Menu, { type MenuConfig } from "../Menu.svelte";
 	import Icon from "../Icon.svelte";
+	import { t } from "@/lib/i18n";
 
 	interface Props {
 		menuConfig?: MenuConfig;
@@ -10,12 +11,12 @@
 
 	let { menuConfig }: Props = $props();
 
-	const detailOptions = [
-		{ id: "statusRating" as const, label: "Status & Rating" },
-		{ id: "lastWatched" as const, label: "Watching Season" },
-		{ id: "dateAdded" as const, label: "Date Added" },
-		{ id: "dateModified" as const, label: "Date Modified" },
-	];
+	let detailOptions = $derived([
+		{ id: "statusRating" as const, label: t("details.status_rating") },
+		{ id: "lastWatched" as const, label: t("details.watching_season") },
+		{ id: "dateAdded" as const, label: t("details.date_added") },
+		{ id: "dateModified" as const, label: t("details.date_modified") },
+	]);
 
 	function detailClicked(d: WLDetailedViewOption) {
 		if (store.wlDetailedView.includes(d)) {
@@ -34,7 +35,7 @@
 		top: "calc(100% + 6px)",
 	}}
 >
-	<h5>Shown Details</h5>
+	<h5>{t("details.title")}</h5>
 	{#each detailOptions as opt (opt.id)}
 		{@const isOn = store.wlDetailedView?.includes(opt.id)}
 		<button
@@ -70,11 +71,11 @@
 
 		&:hover {
 			background-color: var(--accent-color, rgba(255, 255, 255, 0.08));
-			color: #ffffff;
+			color: $text-color;
 		}
 
 		&.active {
-			color: #ffffff;
+			color: $brand-color;
 		}
 
 		.detail-label {

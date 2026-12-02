@@ -76,7 +76,7 @@
 
 <Menu conf={{ width: "190px", right: "0px", top: "calc(100% + 8px)" }}>
 	{#if user?.username}
-		<h5 title={user.username}>Hi, {user.username}!</h5>
+		<h5 title={user.username}>{t("nav.greeting", { name: user.username })}</h5>
 	{/if}
 	<button type="button" class="plain" onclick={() => profile()}
 		>{t("nav.profile_settings")}</button
@@ -117,7 +117,7 @@
 				aboutModalOpen = !aboutModalOpen;
 			}}
 		>
-			about
+			{t("nav.about")}
 		</button>
 		<span>•</span>
 		<a

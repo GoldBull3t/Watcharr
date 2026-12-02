@@ -244,7 +244,7 @@
 								top: "calc(100% + 6px)",
 							}}
 						>
-							<h5>Outros Estados</h5>
+							<h5>{t("dashboard.other_statuses")}</h5>
 							{#each secondaryStatusTabs as tab (tab.id)}
 								<button
 									type="button"
@@ -281,14 +281,14 @@
 					placeholder={t("dashboard.search_placeholder")}
 					value={librarySearchText}
 					oninput={handleLibrarySearchInput}
-					aria-label="Filter library by title"
+					aria-label={t("dashboard.filter_by_title")}
 				/>
 				{#if librarySearchText}
 					<button
 						type="button"
 						class="plain clear-search-icon"
 						onclick={clearLibrarySearch}
-						aria-label="Clear search"
+						aria-label={t("nav.clear_search")}
 					>
 						<Icon i="close" wh={12} />
 					</button>

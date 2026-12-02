@@ -2,6 +2,7 @@
 	import { store } from "@/store.svelte";
 	import Menu, { type MenuConfig } from "../Menu.svelte";
 	import Icon from "../Icon.svelte";
+	import { t } from "@/lib/i18n";
 
 	interface Props {
 		menuConfig?: MenuConfig;
@@ -9,14 +10,14 @@
 
 	let { menuConfig }: Props = $props();
 
-	const sortOptions = [
-		{ id: "DATEADDED", label: "Date Added" },
-		{ id: "LASTCHANGED", label: "Last Changed" },
-		{ id: "LASTFIN", label: "Last Finished" },
-		{ id: "RATING", label: "Rating" },
-		{ id: "ALPHA", label: "Alphabetical" },
-		{ id: "DATERELEASED", label: "Release Date" },
-	] as const;
+	let sortOptions = $derived([
+		{ id: "DATEADDED", label: t("sort.date_added") },
+		{ id: "LASTCHANGED", label: t("sort.last_changed") },
+		{ id: "LASTFIN", label: t("sort.last_finished") },
+		{ id: "RATING", label: t("sort.rating") },
+		{ id: "ALPHA", label: t("sort.alpha") },
+		{ id: "DATERELEASED", label: t("sort.release_date") },
+	]);
 
 	function sortClicked(type: string) {
 		window.scrollTo({ top: 0 });
@@ -48,7 +49,7 @@
 		top: "calc(100% + 6px)",
 	}}
 >
-	<h5>Sort Order</h5>
+	<h5>{t("sort.title")}</h5>
 	{#each sortOptions as opt (opt.id)}
 		{@const sortState = getSortState(opt.id)}
 		<button
@@ -59,11 +60,11 @@
 		>
 			<span class="sort-label">{opt.label}</span>
 			{#if sortState === "DOWN"}
-				<span class="sort-icon-badge" title="Descending">
+				<span class="sort-icon-badge" title={t("sort.desc")}>
 					<Icon i="arrow" wh={13} facing="down" />
 				</span>
 			{:else if sortState === "UP"}
-				<span class="sort-icon-badge" title="Ascending">
+				<span class="sort-icon-badge" title={t("sort.asc")}>
 					<Icon i="arrow" wh={13} facing="up" />
 				</span>
 			{/if}
@@ -88,7 +89,7 @@
 
 		&:hover {
 			background-color: var(--accent-color, rgba(255, 255, 255, 0.08));
-			color: #ffffff;
+			color: $text-color;
 		}
 
 		&.active {
