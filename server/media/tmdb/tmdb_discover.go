@@ -93,4 +93,11 @@ func (t *TMDB) applyDiscoverOptionsToMap(
 	if o.Language != "" {
 		m["language"] = o.Language
 	}
+	if o.WithGenres != "" {
+		m["with_genres"] = o.WithGenres
+	}
+	if o.VoteAverageMin > 0 {
+		m["vote_average.gte"] = strconv.FormatFloat(o.VoteAverageMin, 'f', 1, 64)
+		m["vote_count.gte"] = "50"
+	}
 }

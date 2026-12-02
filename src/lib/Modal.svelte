@@ -5,6 +5,7 @@
 
 <script lang="ts">
 	import Icon from "./Icon.svelte";
+	import { t } from "@/lib/i18n";
 	import { onMount } from "svelte";
 
 	interface Props {
@@ -102,7 +103,7 @@
 				type="button"
 				class="close"
 				onclick={onClose}
-				aria-label="Close dialog"
+				aria-label={t("action.close")}
 			>
 				<Icon i="close" wh="18" />
 			</button>

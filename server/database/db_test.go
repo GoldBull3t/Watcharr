@@ -70,4 +70,3 @@ func TestOpenMissingDSN(t *testing.T) {
 
 	os.Unsetenv("DB_TYPE")
 }
-

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
+	import { t } from "@/lib/i18n";
 	import type { Media } from "@/types";
 
 	interface Props {
@@ -77,7 +78,7 @@
 
 {#if media.originalTitle && media.originalTitle !== media.name}
 	<div class="original-title-sub">
-		<span class="orig-label">Título Original:</span>
+		<span class="orig-label">{t("content.original_title")}</span>
 		<span class="orig-val">{media.originalTitle}</span>
 		{#if media.originalLanguage}
 			<span class="lang-code">{media.originalLanguage.toUpperCase()}</span>
@@ -96,7 +97,7 @@
 						target="_blank"
 						rel="noreferrer noopener external"
 						title={ext.imdbVotes
-							? `IMDb: ${ext.imdbRating}/10 (${ext.imdbVotes} votos)`
+							? `IMDb: ${ext.imdbRating}/10 (${ext.imdbVotes} ${t("content.votes")})`
 							: `IMDb: ${ext.imdbRating}/10`}
 					>
 						<span class="brand">IMDb</span>
@@ -108,7 +109,7 @@
 						href={imdbUrl}
 						target="_blank"
 						rel="noreferrer noopener external"
-						title="Abrir página oficial no IMDb"
+						title={t("content.open_imdb")}
 					>
 						<span class="brand">IMDb</span>
 						<span class="val">↗</span>

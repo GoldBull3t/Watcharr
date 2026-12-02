@@ -5,9 +5,9 @@ import "github.com/sbondCo/Watcharr/database/dbmodel"
 type WatchedStatus string
 
 const (
-	FINISHED WatchedStatus = "FINISHED"
-	WATCHING WatchedStatus = "WATCHING"
-	PLANNED  WatchedStatus = "PLANNED"
+	FINISHED  WatchedStatus = "FINISHED"
+	WATCHING  WatchedStatus = "WATCHING"
+	PLANNED   WatchedStatus = "PLANNED"
 	HOLD      WatchedStatus = "HOLD"
 	DROPPED   WatchedStatus = "DROPPED"
 	CANCELLED WatchedStatus = "CANCELLED"

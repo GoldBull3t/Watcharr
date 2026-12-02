@@ -3,6 +3,8 @@ package discover
 import (
 	"errors"
 	"log/slog"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/sbondCo/Watcharr/config"
@@ -64,12 +66,56 @@ func (s *Service) DiscoverMulti(
 	case domain.DiscoverFilterTrending:
 		err = s.discoverMultiTrending(tmdb.TrendingTypeAll, meta, &resp)
 	case domain.DiscoverFilterInTheatres:
-		err = s.discoverMovieInTheatres(meta, &resp)
+		err = s.discoverMovieWithOptions(buildDiscoverOptions(r, meta, tmdb.DiscoverOptions{
+			ReleaseDateMin:  time.Now().AddDate(0, 0, -40),
+			ReleaseDateMax:  time.Now().AddDate(0, 0, 2),
+			WithReleaseType: "2|3",
+		}), meta, &resp)
 	default:
 		slog.Error("DiscoverMulti: Unsupported filter.")
 		return resp, errors.New("unsupported filter")
 	}
 	return resp, err
+}
+
+func hasCustomDiscoverFilters(r domain.DiscoverRequest) bool {
+	return r.Genre != "" || r.Year != "" || r.MinRating > 0
+}
+
+func parseYearBounds(yearFilter string) (time.Time, time.Time) {
+	if yearFilter == "" {
+		return time.Time{}, time.Time{}
+	}
+	if yearFilter == "classic" {
+		return time.Time{}, time.Date(1989, 12, 31, 23, 59, 59, 0, time.UTC)
+	}
+	if strings.HasSuffix(yearFilter, "s") && len(yearFilter) == 5 {
+		if dec, err := strconv.Atoi(yearFilter[:4]); err == nil && dec >= 1900 {
+			return time.Date(dec, 1, 1, 0, 0, 0, 0, time.UTC),
+				time.Date(dec+9, 12, 31, 23, 59, 59, 0, time.UTC)
+		}
+	}
+	if yr, err := strconv.Atoi(yearFilter); err == nil && yr >= 1900 && yr <= 2100 {
+		return time.Date(yr, 1, 1, 0, 0, 0, 0, time.UTC),
+			time.Date(yr, 12, 31, 23, 59, 59, 0, time.UTC)
+	}
+	return time.Time{}, time.Time{}
+}
+
+func buildDiscoverOptions(r domain.DiscoverRequest, meta domain.DiscoverRequestMeta, base tmdb.DiscoverOptions) tmdb.DiscoverOptions {
+	base.Language = meta.Language
+	if r.Genre != "" {
+		base.WithGenres = r.Genre
+	}
+	if r.MinRating > 0 {
+		base.VoteAverageMin = r.MinRating
+	}
+	if base.ReleaseDateMin.IsZero() && base.ReleaseDateMax.IsZero() && r.Year != "" {
+		minD, maxD := parseYearBounds(r.Year)
+		base.ReleaseDateMin = minD
+		base.ReleaseDateMax = maxD
+	}
+	return base
 }
 
 // Discover movies.
@@ -81,13 +127,25 @@ func (s *Service) DiscoverMovie(
 	var err error
 	switch r.Filter {
 	case domain.DiscoverFilterTrending:
-		err = s.discoverMultiTrending(tmdb.TrendingTypeMovie, meta, &resp)
+		if hasCustomDiscoverFilters(r) {
+			err = s.discoverMovieWithOptions(buildDiscoverOptions(r, meta, tmdb.DiscoverOptions{}), meta, &resp)
+		} else {
+			err = s.discoverMultiTrending(tmdb.TrendingTypeMovie, meta, &resp)
+		}
 	case domain.DiscoverFilterInTheatres:
-		err = s.discoverMovieInTheatres(meta, &resp)
+		err = s.discoverMovieWithOptions(buildDiscoverOptions(r, meta, tmdb.DiscoverOptions{
+			ReleaseDateMin:  time.Now().AddDate(0, 0, -40),
+			ReleaseDateMax:  time.Now().AddDate(0, 0, 2),
+			WithReleaseType: "2|3",
+		}), meta, &resp)
 	case domain.DiscoverFilterUpcoming:
-		err = s.discoverMovieUpcoming(meta, &resp)
+		err = s.discoverMovieWithOptions(buildDiscoverOptions(r, meta, tmdb.DiscoverOptions{
+			ReleaseDateMin:  time.Now(),
+			ReleaseDateMax:  time.Now().AddDate(0, 1, 0),
+			WithReleaseType: "2|3",
+		}), meta, &resp)
 	case domain.DiscoverFilterPopular:
-		err = s.discoverMoviePopular(meta, &resp)
+		err = s.discoverMovieWithOptions(buildDiscoverOptions(r, meta, tmdb.DiscoverOptions{}), meta, &resp)
 	default:
 		slog.Error("DiscoverMovie: Unsupported filter.")
 		return resp, errors.New("unsupported filter")
@@ -104,11 +162,19 @@ func (s *Service) DiscoverTv(
 	var err error
 	switch r.Filter {
 	case domain.DiscoverFilterTrending:
-		err = s.discoverMultiTrending(tmdb.TrendingTypeShow, meta, &resp)
+		if hasCustomDiscoverFilters(r) {
+			err = s.discoverTvWithOptions(buildDiscoverOptions(r, meta, tmdb.DiscoverOptions{}), meta, &resp)
+		} else {
+			err = s.discoverMultiTrending(tmdb.TrendingTypeShow, meta, &resp)
+		}
 	case domain.DiscoverFilterUpcoming:
-		err = s.discoverTvUpcoming(meta, &resp)
+		err = s.discoverTvWithOptions(buildDiscoverOptions(r, meta, tmdb.DiscoverOptions{
+			ReleaseDateMin:  time.Now(),
+			ReleaseDateMax:  time.Now().AddDate(0, 1, 0),
+			WithReleaseType: "2|3",
+		}), meta, &resp)
 	case domain.DiscoverFilterPopular:
-		err = s.discoverTvPopular(meta, &resp)
+		err = s.discoverTvWithOptions(buildDiscoverOptions(r, meta, tmdb.DiscoverOptions{}), meta, &resp)
 	default:
 		slog.Error("DiscoverMovie: Unsupported filter.")
 		return resp, errors.New("unsupported filter")
@@ -177,22 +243,18 @@ func (s *Service) discoverMultiTrending(
 	return nil
 }
 
-func (s *Service) discoverMovieInTheatres(
+func (s *Service) discoverMovieWithOptions(
+	opts tmdb.DiscoverOptions,
 	meta domain.DiscoverRequestMeta,
 	resp *domain.DiscoverResponse,
 ) error {
 	tmdbRes, err := s.tmdb.DiscoverMovies(
-		tmdb.DiscoverOptions{
-			ReleaseDateMin:  time.Now().AddDate(0, 0, -40),
-			ReleaseDateMax:  time.Now().AddDate(0, 0, 2),
-			WithReleaseType: "2|3",
-			Language:        meta.Language,
-		},
+		opts,
 		meta.PageParams.Page,
 		meta.Region,
 	)
 	if err != nil {
-		slog.Error("discoverMovieInTheatres: Failed to search tmdb!",
+		slog.Error("discoverMovieWithOptions: Failed to search tmdb!",
 			"error", err)
 		return errors.New("content request failed")
 	}
@@ -208,109 +270,18 @@ func (s *Service) discoverMovieInTheatres(
 	return nil
 }
 
-func (s *Service) discoverMovieUpcoming(
-	meta domain.DiscoverRequestMeta,
-	resp *domain.DiscoverResponse,
-) error {
-	tmdbRes, err := s.tmdb.DiscoverMovies(
-		tmdb.DiscoverOptions{
-			ReleaseDateMin:  time.Now(),
-			ReleaseDateMax:  time.Now().AddDate(0, 1, 0),
-			WithReleaseType: "2|3",
-			Language:        meta.Language,
-		},
-		meta.PageParams.Page,
-		meta.Region,
-	)
-	if err != nil {
-		slog.Error("discoverMovieUpcoming: Failed to search tmdb!",
-			"error", err)
-		return errors.New("content request failed")
-	}
-	for _, v := range tmdbRes.Results {
-		resp.Results = append(
-			resp.Results,
-			v.AsMedia(),
-		)
-	}
-	resp.Page = tmdbRes.Page
-	resp.TotalPages = tmdbRes.TotalPages
-	resp.TotalResults = int64(tmdbRes.TotalResults)
-	return nil
-}
-
-func (s *Service) discoverMoviePopular(
-	meta domain.DiscoverRequestMeta,
-	resp *domain.DiscoverResponse,
-) error {
-	tmdbRes, err := s.tmdb.DiscoverMovies(
-		tmdb.DiscoverOptions{
-			Language: meta.Language,
-		},
-		meta.PageParams.Page,
-		meta.Region,
-	)
-	if err != nil {
-		slog.Error("discoverMoviePopular: Failed to search tmdb!",
-			"error", err)
-		return errors.New("content request failed")
-	}
-	for _, v := range tmdbRes.Results {
-		resp.Results = append(
-			resp.Results,
-			v.AsMedia(),
-		)
-	}
-	resp.Page = tmdbRes.Page
-	resp.TotalPages = tmdbRes.TotalPages
-	resp.TotalResults = int64(tmdbRes.TotalResults)
-	return nil
-}
-
-func (s *Service) discoverTvUpcoming(
+func (s *Service) discoverTvWithOptions(
+	opts tmdb.DiscoverOptions,
 	meta domain.DiscoverRequestMeta,
 	resp *domain.DiscoverResponse,
 ) error {
 	tmdbRes, err := s.tmdb.DiscoverShows(
-		tmdb.DiscoverOptions{
-			ReleaseDateMin:  time.Now(),
-			ReleaseDateMax:  time.Now().AddDate(0, 1, 0),
-			WithReleaseType: "2|3",
-			Language:        meta.Language,
-		},
+		opts,
 		meta.PageParams.Page,
 		meta.Region,
 	)
 	if err != nil {
-		slog.Error("discoverTvUpcoming: Failed to search tmdb!",
-			"error", err)
-		return errors.New("content request failed")
-	}
-	for _, v := range tmdbRes.Results {
-		resp.Results = append(
-			resp.Results,
-			v.AsMedia(),
-		)
-	}
-	resp.Page = tmdbRes.Page
-	resp.TotalPages = tmdbRes.TotalPages
-	resp.TotalResults = int64(tmdbRes.TotalResults)
-	return nil
-}
-
-func (s *Service) discoverTvPopular(
-	meta domain.DiscoverRequestMeta,
-	resp *domain.DiscoverResponse,
-) error {
-	tmdbRes, err := s.tmdb.DiscoverShows(
-		tmdb.DiscoverOptions{
-			Language: meta.Language,
-		},
-		meta.PageParams.Page,
-		meta.Region,
-	)
-	if err != nil {
-		slog.Error("discoverTvPopular: Failed to search tmdb!",
+		slog.Error("discoverTvWithOptions: Failed to search tmdb!",
 			"error", err)
 		return errors.New("content request failed")
 	}

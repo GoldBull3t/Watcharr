@@ -18,11 +18,12 @@
 	import { notify } from "@/lib/util/notify";
 	import { getTopCrew } from "@/lib/util/helpers.js";
 	import { store } from "@/store.svelte.js";
-	import type {
-		Media,
-		TMDBContentCredits,
-		TMDBContentCreditsCrew,
-		WatchedStatus,
+	import {
+		MediaProviderType,
+		type Media,
+		type TMDBContentCredits,
+		type TMDBContentCreditsCrew,
+		type WatchedStatus,
 	} from "@/types";
 	import RequestShow from "@/lib/request/RequestShow.svelte";
 	import FollowedThoughts from "@/lib/content/FollowedThoughts.svelte";
@@ -52,6 +53,8 @@
 	import FranchiseBadgeLink from "@/lib/franchise/FranchiseBadgeLink.svelte";
 	import ExternalRatingsBar from "@/lib/content/ExternalRatingsBar.svelte";
 	import MediaDetailSkeleton from "@/lib/content/MediaDetailSkeleton.svelte";
+	import StickyQuickBar from "@/lib/content/StickyQuickBar.svelte";
+	import { t } from "@/lib/i18n";
 	import { untrack } from "svelte";
 
 	let { data } = $props();
@@ -77,7 +80,10 @@
 	const quickStreamProviders = $derived.by(() => {
 		if (!show?.providers || show.providers.length === 0) return [];
 		const streamOnly = show.providers.filter(
-			(p) => !p.type || p.type === "flatrate" || p.type === "free",
+			(p) =>
+				!p.type ||
+				p.type === MediaProviderType.Sub ||
+				p.type === MediaProviderType.Free,
 		);
 		return streamOnly.length > 0
 			? streamOnly.slice(0, 5)
@@ -97,19 +103,19 @@
 
 		if (diffDays < 0) return undefined;
 		if (diffDays === 0) {
-			return `Estreia hoje (${epLabel})`;
+			return t("content.airs_today", { ep: epLabel });
 		}
 		if (diffDays === 1) {
-			return `Estreia amanhã (${epLabel})`;
+			return t("content.airs_tomorrow", { ep: epLabel });
 		}
 		if (diffDays <= 30) {
-			return `Estreia em ${diffDays} dias (${epLabel})`;
+			return t("content.airs_in_days", { days: diffDays, ep: epLabel });
 		}
 		const dateStr = airDate.toLocaleDateString(undefined, {
 			day: "numeric",
 			month: "short",
 		});
-		return `Estreia a ${dateStr} (${epLabel})`;
+		return t("content.airs_on_date", { date: dateStr, ep: epLabel });
 	});
 
 	async function refreshMetadata() {
@@ -117,7 +123,7 @@
 		isRefreshing = true;
 		const nid = notify({
 			type: "loading",
-			text: "Refreshing show & episodes...",
+			text: t("content.refresh_show"),
 		});
 		try {
 			const region = untrack(() => store.userSettings?.country);
@@ -351,7 +357,9 @@
 							{#if nextEpisodeCountdown}
 								<span
 									class="runtime-pill countdown-pill"
-									title={show.nextEpisode?.name ? `${show.nextEpisode.name} (${show.nextEpisode.airDate})` : undefined}
+									title={show.nextEpisode?.name
+										? `${show.nextEpisode.name} (${show.nextEpisode.airDate})`
+										: undefined}
 								>
 									<Icon i="calendar" wh={13} />
 									{nextEpisodeCountdown}
@@ -374,7 +382,11 @@
 						<ExternalRatingsBar media={show} />
 
 						{#if quickStreamProviders.length > 0}
-							<div class="quick-streaming-feature" role="region" aria-label="Onde assistir em streaming">
+							<div
+								class="quick-streaming-feature"
+								role="region"
+								aria-label="Onde assistir em streaming"
+							>
 								<span class="stream-label">
 									<Icon i="film" wh={12} />
 									<span>Stream:</span>
@@ -659,6 +671,13 @@
 			onclose={() => (galleryOpen = false)}
 		/>
 	{/if}
+
+	<StickyQuickBar
+		title={show.name || ""}
+		watched={show.watched}
+		isShow={true}
+		onStatusChange={(s) => contentChanged(s)}
+	/>
 {:else}
 	Show not found
 {/if}
@@ -744,7 +763,9 @@
 					font-weight: 600;
 					font-size: 11.5px;
 					text-decoration: none;
-					transition: background 0.15s ease, border-color 0.15s ease;
+					transition:
+						background 0.15s ease,
+						border-color 0.15s ease;
 
 					&:hover {
 						background: rgba(16, 185, 129, 0.22);

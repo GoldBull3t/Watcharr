@@ -194,7 +194,7 @@ func watchedRefineFilter(
 				db.Where("Content.status = ?", "Canceled")
 			case "returning":
 				db.Where("Content.status = ?", "Returning Series")
-						case "ended":
+			case "ended":
 				db.Where("Content.status = ?", "Ended")
 			}
 		}

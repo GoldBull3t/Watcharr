@@ -29,6 +29,12 @@ type DiscoverRequest struct {
 	// Not every `Type` of discover will support all Filters (service funcs
 	// will error individually based on what they support).
 	Filter DiscoverFilter `form:"filter" binding:"validdiscoverfilter"`
+	// Optional TMDB genre ID filter.
+	Genre string `form:"genre"`
+	// Optional year or decade filter (e.g. "2025", "2020s", "classic").
+	Year string `form:"year"`
+	// Optional minimum rating (0-10).
+	MinRating float64 `form:"minRating"`
 }
 
 // Extra data that we provide to the Discover service func.

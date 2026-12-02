@@ -107,4 +107,3 @@ func (r *Router) SendTest(c *gin.Context) {
 		"sent":    sent,
 	})
 }
-

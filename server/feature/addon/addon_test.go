@@ -67,5 +67,3 @@ func TestRouterRoutesRegistration(t *testing.T) {
 	assert.Equal(t, "1.2.0", manifest.Version)
 	assert.Equal(t, 4, len(manifest.Catalogs))
 }
-
-

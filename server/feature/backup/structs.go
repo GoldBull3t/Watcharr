@@ -59,4 +59,3 @@ type UniversalBackupDump struct {
 	ArrRequests  []entity.ArrRequest     `json:"arrRequests"`
 	Tags         []entity.Tag            `json:"tags"`
 }
-

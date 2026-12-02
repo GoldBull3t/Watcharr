@@ -218,4 +218,3 @@ var CuratedFranchises = []CuratedFranchiseDefinition{
 		},
 	},
 }
-

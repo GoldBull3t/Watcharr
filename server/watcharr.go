@@ -71,7 +71,33 @@ import (
 //go:embed VERSION
 var version string
 
+func runHealthcheck() int {
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = os.Getenv("WATCHARR_PORT")
+	}
+	if port == "" {
+		port = "3080"
+	}
+	client := &http.Client{Timeout: 3 * time.Second}
+	resp, err := client.Get("http://127.0.0.1:" + port + "/api/health")
+	if err != nil {
+		return 1
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+		return 0
+	}
+	return 1
+}
+
 func main() {
+	for _, arg := range os.Args[1:] {
+		if arg == "-healthcheck" || arg == "--healthcheck" {
+			os.Exit(runHealthcheck())
+		}
+	}
+
 	startTime := time.Now()
 
 	// Tune Go runtime memory footprint: GC at 60% growth prevents RAM bloat,

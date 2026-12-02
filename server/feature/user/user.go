@@ -118,10 +118,10 @@ func (s *Service) UserGetSettings(userId uint) (entity.UserSettings, error) {
 		RatingStep:               user.RatingStep,
 		CalendarWebhookUrl:       user.CalendarWebhookUrl,
 		CalendarWebhookEnabled:   user.CalendarWebhookEnabled,
-		CalendarWebhookFilter:   user.CalendarWebhookFilter,
+		CalendarWebhookFilter:    user.CalendarWebhookFilter,
 		ActivityWebhookUrl:       user.ActivityWebhookUrl,
 		ActivityWebhookEnabled:   user.ActivityWebhookEnabled,
-		ActivityWebhookFilter:   user.ActivityWebhookFilter,
+		ActivityWebhookFilter:    user.ActivityWebhookFilter,
 	}, nil
 }
 

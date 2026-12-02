@@ -10,4 +10,3 @@ type PushSubscription struct {
 	Auth      string `json:"auth" gorm:"not null"`
 	UserAgent string `json:"userAgent,omitempty"`
 }
-

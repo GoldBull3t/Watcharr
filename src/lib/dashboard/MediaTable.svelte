@@ -5,6 +5,7 @@
 	import { getMediaLink, getPosterImage, getReleaseYear } from "./mediaHelpers";
 	import { formatPublicRating } from "@/lib/rating/helpers";
 	import { toUnderstandableStatus } from "@/lib/util/helpers";
+	import { t } from "@/lib/i18n";
 
 	interface Props {
 		data: Media[];
@@ -25,11 +26,11 @@
 						{#if bulkMode}
 							<th class="col-check"></th>
 						{/if}
-						<th class="col-poster">Poster</th>
-						<th class="col-title">Title</th>
-						<th class="col-type">Type</th>
-						<th class="col-status">Status</th>
-						<th class="col-rating">Rating</th>
+						<th class="col-poster">{t("table.poster")}</th>
+						<th class="col-title">{t("table.title")}</th>
+						<th class="col-type">{t("table.type")}</th>
+						<th class="col-status">{t("table.status")}</th>
+						<th class="col-rating">{t("table.rating")}</th>
 						<th class="col-action"></th>
 					</tr>
 				</thead>
@@ -88,7 +89,8 @@
 										{#if w.status === "Canceled"}
 											<span
 												class="table-canceled-tag"
-												title="Série cancelada pelos produtores">Cancelada</span
+												title={t("table.canceled_title")}
+												>{t("table.canceled")}</span
 											>
 										{/if}
 									</a>
@@ -105,10 +107,10 @@
 								<td class="col-type">
 									<span class="type-pill">
 										{w.type === MediaTypeE.tmdbMovie
-											? "Movie"
+											? t("dashboard.type_movie")
 											: w.type === MediaTypeE.tmdbShow
-												? "Series"
-												: "Game"}
+												? t("dashboard.type_show")
+												: t("dashboard.type_game")}
 									</span>
 								</td>
 								<td class="col-status">

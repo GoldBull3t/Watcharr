@@ -114,7 +114,7 @@
 	<section
 		class="hero-spotlight-container"
 		class:collapsed={isCollapsed}
-		aria-label="Spotlight and continue watching"
+		aria-label={t("dashboard.spotlight_aria")}
 		onmouseenter={() => (isHovered = true)}
 		onmouseleave={() => (isHovered = false)}
 	>

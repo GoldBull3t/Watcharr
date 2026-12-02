@@ -129,7 +129,7 @@ type ServerConfig struct {
 	// Optional: Point to Jellyseerr or Overseerr install to enable media requests.
 	OVERSEERR_ENABLED bool   `json:",omitempty"`
 	OVERSEERR_HOST    string `json:",omitempty"`
-	OVERSEERR_KEY  string `json:",omitempty"`
+	OVERSEERR_KEY     string `json:",omitempty"`
 
 	SONARR []cfgmodel.SonarrSettings `json:",omitempty"`
 	RADARR []cfgmodel.RadarrSettings `json:",omitempty"`

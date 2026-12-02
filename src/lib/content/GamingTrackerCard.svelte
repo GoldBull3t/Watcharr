@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { GameCompletionStatus, Media, Watched } from "@/types";
 	import Icon from "@/lib/Icon.svelte";
+	import { t } from "@/lib/i18n";
 
 	interface Props {
 		game: Media;
@@ -99,37 +100,37 @@
 		return defaultPlatforms;
 	});
 
-	const completionOptions: {
+	let completionOptions: {
 		id: GameCompletionStatus;
 		label: string;
 		icon: string;
 		desc: string;
-	}[] = [
+	}[] = $derived([
 		{
 			id: "MAIN_STORY",
-			label: "História Principal",
+			label: t("gaming.completion_main"),
 			icon: "🎯",
-			desc: "Foco na campanha",
+			desc: t("gaming.completion_main_desc"),
 		},
 		{
 			id: "MAIN_EXTRA",
-			label: "História + Extras",
+			label: t("gaming.completion_extra"),
 			icon: "⚡",
-			desc: "Missões secundárias",
+			desc: t("gaming.completion_extra_desc"),
 		},
 		{
 			id: "COMPLETIONIST",
-			label: "100% / Platina",
+			label: t("gaming.completion_100"),
 			icon: "🏆",
-			desc: "Todos os troféus",
+			desc: t("gaming.completion_100_desc"),
 		},
 		{
 			id: "DROPPED",
-			label: "Abandonado",
+			label: t("gaming.completion_dropped"),
 			icon: "🛑",
-			desc: "Pausado ou largado",
+			desc: t("gaming.completion_dropped_desc"),
 		},
-	];
+	]);
 
 	async function adjustHours(delta: number) {
 		const base =
@@ -168,15 +169,13 @@
 	}
 </script>
 
-<section class="gaming-tracker-card" aria-label="Progresso de Jogo">
+<section class="gaming-tracker-card" aria-label={t("gaming.aria_label")}>
 	<div class="card-header">
 		<div class="header-title-row">
 			<span class="game-badge-icon">🎮</span>
 			<div>
-				<h3 class="card-title">Acompanhamento Gamer</h3>
-				<span class="card-subtitle"
-					>Horas jogadas, plataforma e tempo médio de conclusão</span
-				>
+				<h3 class="card-title">{t("gaming.title")}</h3>
+				<span class="card-subtitle">{t("gaming.subtitle")}</span>
 			</div>
 		</div>
 
@@ -186,7 +185,7 @@
 				class="start-tracking-btn"
 				onclick={onStartTracking}
 			>
-				<span>+ Começar a Acompanhar</span>
+				<span>{t("gaming.start_tracking")}</span>
 			</button>
 		{/if}
 	</div>
@@ -196,7 +195,7 @@
 		<div class="tracker-section hours-section">
 			<div class="section-label">
 				<Icon i="clock" wh={14} />
-				<span>Horas Jogadas</span>
+				<span>{t("gaming.hours_label")}</span>
 			</div>
 
 			<div class="hours-stepper-cluster">
@@ -240,16 +239,25 @@
 					class="step-btn"
 					onclick={() => adjustHours(1)}
 					disabled={!watched || isSavingHours}
-					title="+1 hora"
+					title="+1h"
 				>
 					+1h
 				</button>
 				<button
 					type="button"
 					class="step-btn"
+					onclick={() => adjustHours(2)}
+					disabled={!watched || isSavingHours}
+					title="+2h"
+				>
+					+2h
+				</button>
+				<button
+					type="button"
+					class="step-btn"
 					onclick={() => adjustHours(5)}
 					disabled={!watched || isSavingHours}
-					title="+5 horas"
+					title="+5h"
 				>
 					+5h
 				</button>

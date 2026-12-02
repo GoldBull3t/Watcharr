@@ -5,11 +5,12 @@
 	import { contentExistsOnJellyfin, req, updateWatched } from "@/lib/util/api";
 	import { notify } from "@/lib/util/notify";
 	import { store } from "@/store.svelte";
-	import type {
-		Media,
-		TMDBContentCredits,
-		TMDBContentCreditsCrew,
-		WatchedStatus,
+	import {
+		MediaProviderType,
+		type Media,
+		type TMDBContentCredits,
+		type TMDBContentCreditsCrew,
+		type WatchedStatus,
 	} from "@/types";
 	import { getTopCrew } from "@/lib/util/helpers.js";
 	import Activity from "@/lib/activity/Activity.svelte";
@@ -40,6 +41,8 @@
 	import FranchiseBadgeLink from "@/lib/franchise/FranchiseBadgeLink.svelte";
 	import ExternalRatingsBar from "@/lib/content/ExternalRatingsBar.svelte";
 	import MediaDetailSkeleton from "@/lib/content/MediaDetailSkeleton.svelte";
+	import StickyQuickBar from "@/lib/content/StickyQuickBar.svelte";
+	import { t } from "@/lib/i18n";
 	import { untrack } from "svelte";
 
 	let { data } = $props();
@@ -55,7 +58,10 @@
 	const quickStreamProviders = $derived.by(() => {
 		if (!movie?.providers || movie.providers.length === 0) return [];
 		const streamOnly = movie.providers.filter(
-			(p) => !p.type || p.type === "flatrate" || p.type === "free",
+			(p) =>
+				!p.type ||
+				p.type === MediaProviderType.Sub ||
+				p.type === MediaProviderType.Free,
 		);
 		return streamOnly.length > 0
 			? streamOnly.slice(0, 5)
@@ -65,7 +71,7 @@
 	async function refreshMetadata() {
 		if (!data.movieId || isRefreshing) return;
 		isRefreshing = true;
-		const nid = notify({ type: "loading", text: "Refreshing metadata..." });
+		const nid = notify({ type: "loading", text: t("content.refresh_movie") });
 		try {
 			const region = untrack(() => store.userSettings?.country);
 			const resp = await req.post<Media>(
@@ -228,7 +234,11 @@
 						<ExternalRatingsBar media={movie} />
 
 						{#if quickStreamProviders.length > 0}
-							<div class="quick-streaming-feature" role="region" aria-label="Onde assistir em streaming">
+							<div
+								class="quick-streaming-feature"
+								role="region"
+								aria-label="Onde assistir em streaming"
+							>
 								<span class="stream-label">
 									<Icon i="film" wh={12} />
 									<span>Stream:</span>
@@ -466,6 +476,12 @@
 			onclose={() => (galleryOpen = false)}
 		/>
 	{/if}
+
+	<StickyQuickBar
+		title={movie.name || ""}
+		watched={movie.watched}
+		onStatusChange={(s) => contentChanged(s)}
+	/>
 {:else}
 	Movie not found
 {/if}
@@ -541,7 +557,9 @@
 					font-weight: 600;
 					font-size: 11.5px;
 					text-decoration: none;
-					transition: background 0.15s ease, border-color 0.15s ease;
+					transition:
+						background 0.15s ease,
+						border-color 0.15s ease;
 
 					&:hover {
 						background: rgba(16, 185, 129, 0.22);

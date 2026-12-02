@@ -127,10 +127,10 @@ type slackWebhookPayload struct {
 
 // Generic Webhook Payload
 type genericWebhookPayload struct {
-	Event    string                `json:"event"`
-	Date     string                `json:"date"`
-	IsTest   bool                  `json:"isTest"`
-	Count    int                   `json:"count"`
+	Event    string                 `json:"event"`
+	Date     string                 `json:"date"`
+	IsTest   bool                   `json:"isTest"`
+	Count    int                    `json:"count"`
 	Releases []domain.CalendarEvent `json:"releases"`
 }
 
@@ -448,4 +448,3 @@ func (s *Service) sendGenericWebhook(url string, events []domain.CalendarEvent, 
 
 	return nil
 }
-

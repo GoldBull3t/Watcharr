@@ -2,7 +2,11 @@
 .github
 .vscode
 node_modules
+.svelte-kit
+build
 server/data
+server/*.db*
+server/*.log
 data
 changelog
 doc
@@ -10,6 +14,8 @@ screenshot
 *.md
 .prettier*
 eslint*
+**/*.test.ts
+**/*_test.go
 start.bat
 Makefile
 server/Makefile

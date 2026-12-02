@@ -750,7 +750,10 @@
 				aria-valuemin="0"
 				aria-valuemax="100"
 			>
-				<div class="progress-fill" style={`width: ${seasonProgress.percentage}%;`}></div>
+				<div
+					class="progress-fill"
+					style={`width: ${seasonProgress.percentage}%;`}
+				></div>
 			</div>
 		{/if}
 		{#if publicRating && !posterActive}

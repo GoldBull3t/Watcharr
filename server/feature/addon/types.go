@@ -59,17 +59,17 @@ type MetaDetailResponse struct {
 }
 
 type MetaDetail struct {
-	ID          string    `json:"id"`
-	Type        string    `json:"type"`
-	Name        string    `json:"name"`
-	Genres      []string  `json:"genres,omitempty"`
-	Poster      string    `json:"poster,omitempty"`
-	Background  string    `json:"background,omitempty"`
-	Logo        string    `json:"logo,omitempty"`
-	Description string    `json:"description,omitempty"`
-	ReleaseInfo string    `json:"releaseInfo,omitempty"`
-	ImdbRating  string    `json:"imdbRating,omitempty"`
-	Videos      []Video   `json:"videos,omitempty"`
+	ID          string   `json:"id"`
+	Type        string   `json:"type"`
+	Name        string   `json:"name"`
+	Genres      []string `json:"genres,omitempty"`
+	Poster      string   `json:"poster,omitempty"`
+	Background  string   `json:"background,omitempty"`
+	Logo        string   `json:"logo,omitempty"`
+	Description string   `json:"description,omitempty"`
+	ReleaseInfo string   `json:"releaseInfo,omitempty"`
+	ImdbRating  string   `json:"imdbRating,omitempty"`
+	Videos      []Video  `json:"videos,omitempty"`
 }
 
 type Video struct {
@@ -82,12 +82,11 @@ type Video struct {
 
 // Scrobble / Playback Payload from Nuvio / Player
 type ScrobblePayload struct {
-	Event         string  `json:"event"`         // "start", "pause", "stop"
-	MediaType     string  `json:"mediaType"`     // "movie" or "series" / "show"
+	Event         string  `json:"event"`     // "start", "pause", "stop"
+	MediaType     string  `json:"mediaType"` // "movie" or "series" / "show"
 	TmdbID        int     `json:"tmdbId"`
 	ImdbID        string  `json:"imdbId"`
 	SeasonNumber  int     `json:"seasonNumber"`  // For TV
 	EpisodeNumber int     `json:"episodeNumber"` // For TV
 	Progress      float64 `json:"progress"`      // 0 - 100 percentage
 }
-

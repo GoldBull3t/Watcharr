@@ -1,6 +1,7 @@
 <script lang="ts">
 	import tooltip from "@/lib/actions/tooltip";
 	import DropDown from "@/lib/DropDown.svelte";
+	import { t } from "@/lib/i18n";
 	import {
 		DiscoverFilter,
 		SearchType,
@@ -16,32 +17,30 @@
 
 	let { active = $bindable(), discoverType, onChange }: Props = $props();
 
-	const dropDownOptions: { [x in DiscoverFilterOption]: DropDownItem } = {
-		trending: {
-			id: DiscoverFilter.trending,
-			value: "Trending",
+	let dropDownOptions: { [x in DiscoverFilterOption]: DropDownItem } = $derived(
+		{
+			trending: {
+				id: DiscoverFilter.trending,
+				value: t("discover.filter_trending"),
+			},
+			popular: {
+				id: DiscoverFilter.popular,
+				value: t("discover.filter_popular"),
+			},
+			upcoming: {
+				id: DiscoverFilter.upcoming,
+				value: t("discover.filter_upcoming"),
+			},
+			intheatres: {
+				id: DiscoverFilter.inTheatres,
+				value: t("discover.filter_in_theatres"),
+			},
+			streaming: {
+				id: DiscoverFilter.streaming,
+				value: t("discover.filter_streaming"),
+			},
 		},
-		popular: {
-			id: DiscoverFilter.popular,
-			value: "Popular",
-		},
-		upcoming: {
-			id: DiscoverFilter.upcoming,
-			value: "Upcoming",
-		},
-		intheatres: {
-			id: DiscoverFilter.inTheatres,
-			value: "In Theatres",
-		},
-		streaming: {
-			id: DiscoverFilter.streaming,
-			value: "Streaming",
-		},
-		// advanced: {
-		// 	id: "advanced",
-		// 	value: "Advanced Search",
-		// },
-	};
+	);
 
 	let options = $derived.by(() => {
 		let o: DropDownItem[] = [dropDownOptions.trending];
@@ -71,13 +70,13 @@
 
 <div
 	use:tooltip={{
-		text: "Must select a type first.",
+		text: t("discover.select_type_first"),
 		pos: "left",
 		condition: onMultiDiscover,
 	}}
 >
 	<DropDown
-		placeholder="Trending"
+		placeholder={t("discover.filter_trending")}
 		{options}
 		isDropDownItem={true}
 		bind:active

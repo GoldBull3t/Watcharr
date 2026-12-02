@@ -25,12 +25,54 @@
 	import PersonPoster from "@/lib/poster/PersonPoster.svelte";
 	import FilterDropDown from "./FilterDropDown.svelte";
 	import PosterGridSkeleton from "@/lib/dashboard/PosterGridSkeleton.svelte";
+	import { t } from "@/lib/i18n";
 
 	const scroll = infScroll({ callback: onScrollToBottom });
 	const dataLoader = paginatedLoader<Media, undefined>(load);
 
 	let discoverFilter: DiscoverFilter = $state(DiscoverFilter.trending);
 	let hideInLibrary = $state(false);
+	let selectedGenre = $state("");
+	let selectedYear = $state("");
+	let selectedMinRating = $state(0);
+
+	const movieGenres = [
+		{ id: "28", label: "Action" },
+		{ id: "12", label: "Adventure" },
+		{ id: "16", label: "Animation" },
+		{ id: "35", label: "Comedy" },
+		{ id: "80", label: "Crime" },
+		{ id: "99", label: "Documentary" },
+		{ id: "18", label: "Drama" },
+		{ id: "14", label: "Fantasy" },
+		{ id: "27", label: "Horror" },
+		{ id: "9648", label: "Mystery" },
+		{ id: "878", label: "Sci-Fi" },
+		{ id: "53", label: "Thriller" },
+	];
+
+	const tvGenres = [
+		{ id: "10759", label: "Action & Adventure" },
+		{ id: "16", label: "Animation" },
+		{ id: "35", label: "Comedy" },
+		{ id: "80", label: "Crime" },
+		{ id: "99", label: "Documentary" },
+		{ id: "18", label: "Drama" },
+		{ id: "9648", label: "Mystery" },
+		{ id: "10765", label: "Sci-Fi & Fantasy" },
+	];
+
+	const yearOptions = [
+		"2026",
+		"2025",
+		"2024",
+		"2020s",
+		"2010s",
+		"2000s",
+		"1990s",
+		"classic",
+	];
+
 	let filteredDiscoverData = $derived(
 		hideInLibrary
 			? (dataLoader.state.data ?? []).filter((w) => !w.watched)
@@ -43,11 +85,33 @@
 		}
 		return SearchType.multi;
 	});
+	let supportsAdvancedFilters = $derived(
+		discoverType === SearchType.movie || discoverType === SearchType.show,
+	);
+	let activeGenres = $derived(
+		discoverType === SearchType.show ? tvGenres : movieGenres,
+	);
+	let hasCustomFilters = $derived(
+		Boolean(selectedGenre || selectedYear || selectedMinRating > 0),
+	);
 	let nextLoadParams: DiscoverRequest = $derived({
 		page: dataLoader.state.page + 1,
 		type: discoverType,
 		filter: discoverFilter,
+		genre: supportsAdvancedFilters && selectedGenre ? selectedGenre : undefined,
+		year: supportsAdvancedFilters && selectedYear ? selectedYear : undefined,
+		minRating:
+			supportsAdvancedFilters && selectedMinRating > 0
+				? selectedMinRating
+				: undefined,
 	});
+
+	function resetAdvancedFilters() {
+		selectedGenre = "";
+		selectedYear = "";
+		selectedMinRating = 0;
+		dataLoader.runFn(PaginatedLoaderRunFnAction.Reset);
+	}
 
 	async function load(signal: AbortSignal) {
 		console.debug("load: loadParams:", nextLoadParams);
@@ -106,7 +170,7 @@
 </script>
 
 <svelte:head>
-	<title>Discover Content - Watcharr</title>
+	<title>{t("discover.page_title")}</title>
 </svelte:head>
 
 <div class="content">
@@ -115,10 +179,10 @@
 			<div class="header-titles">
 				<h1 class="discover-title">
 					<Icon i="compass" wh={28} />
-					Discover
+					{t("discover.title")}
 				</h1>
 				<p class="discover-subtitle">
-					Explore trending movies, series, games, and upcoming releases.
+					{t("discover.subtitle")}
 				</p>
 			</div>
 
@@ -129,6 +193,7 @@
 						disabled={false}
 						onChange={(nowActive) => {
 							discoverFilter = DiscoverFilter.trending;
+							selectedGenre = "";
 							setActiveDiscoverType(nowActive as SearchType | undefined);
 						}}
 					/>
@@ -142,18 +207,74 @@
 						aria-pressed={hideInLibrary}
 					>
 						<Icon i={hideInLibrary ? "check" : "eye-closed"} wh={14} />
-						<span>Hide in library</span>
+						<span>{t("discover.hide_in_library")}</span>
 					</button>
 					<FilterDropDown
 						{discoverType}
 						bind:active={discoverFilter}
 						onChange={() => {
-							console.log("Discover FilterDropDown Selected Change");
 							dataLoader.runFn(PaginatedLoaderRunFnAction.Reset);
 						}}
 					/>
 				</div>
 			</div>
+
+			{#if supportsAdvancedFilters}
+				<div class="discover-subfilters">
+					<select
+						class="subfilter-select"
+						aria-label={t("discover.genre_all")}
+						bind:value={selectedGenre}
+						onchange={() => dataLoader.runFn(PaginatedLoaderRunFnAction.Reset)}
+					>
+						<option value="">{t("discover.genre_all")}</option>
+						{#each activeGenres as g (g.id)}
+							<option value={g.id}>{g.label}</option>
+						{/each}
+					</select>
+
+					<select
+						class="subfilter-select"
+						aria-label={t("discover.year_all")}
+						bind:value={selectedYear}
+						onchange={() => dataLoader.runFn(PaginatedLoaderRunFnAction.Reset)}
+					>
+						<option value="">{t("discover.year_all")}</option>
+						{#each yearOptions as yr (yr)}
+							<option value={yr}>{yr === "classic" ? "< 1990" : yr}</option>
+						{/each}
+					</select>
+
+					<select
+						class="subfilter-select"
+						aria-label={t("discover.rating_all")}
+						bind:value={selectedMinRating}
+						onchange={() => dataLoader.runFn(PaginatedLoaderRunFnAction.Reset)}
+					>
+						<option value={0}>{t("discover.rating_all")}</option>
+						<option value={6}
+							>{t("discover.rating_min", { rating: "6.0" })}</option
+						>
+						<option value={7}
+							>{t("discover.rating_min", { rating: "7.0" })}</option
+						>
+						<option value={8}
+							>{t("discover.rating_min", { rating: "8.0" })}</option
+						>
+					</select>
+
+					{#if hasCustomFilters}
+						<button
+							type="button"
+							class="plain reset-filters-btn"
+							onclick={resetAdvancedFilters}
+						>
+							<Icon i="close" wh={13} />
+							<span>{t("discover.reset_filters")}</span>
+						</button>
+					{/if}
+				</div>
+			{/if}
 		</div>
 
 		{#if dataLoader.state.reqLoading && (!dataLoader.state.data || dataLoader.state.data.length === 0)}
@@ -169,11 +290,7 @@
 								path={w.extPosterPath}
 							/>
 						{:else if w.type === MediaTypeE.tmdbMovie || w.type === MediaTypeE.tmdbShow || w.type === MediaTypeE.igdbGame}
-							<Poster
-								media={w}
-								bind:watched={w.watched}
-								fluidSize
-							/>
+							<Poster media={w} bind:watched={w.watched} fluidSize />
 						{/if}
 					{/each}
 				{:else if !dataLoader.state.reqLoading && !dataLoader.state.reqLoadError}
@@ -181,9 +298,9 @@
 						<div class="empty-icon-wrap">
 							<Icon i="compass" wh={48} />
 						</div>
-						<h3 class="norm">No Media Found</h3>
+						<h3 class="norm">{t("discover.empty_title")}</h3>
 						<p class="empty-hint">
-							Try selecting a different filter category or media type above.
+							{t("discover.empty_hint")}
 						</p>
 					</div>
 				{/if}
@@ -199,7 +316,7 @@
 		{#if dataLoader.state.reqLoadError}
 			<div class="error-wrap">
 				<Error
-					pretty="Failed to load results!"
+					pretty={t("discover.load_error")}
 					error={dataLoader.state.reqLoadError}
 					onRetry={() => {
 						dataLoader.state.reqLoadError = undefined;
@@ -360,5 +477,52 @@
 		display: flex;
 		justify-content: center;
 		margin: 40px 0 60px 0;
+	}
+
+	.discover-subfilters {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 10px;
+		padding-top: 4px;
+	}
+
+	.subfilter-select {
+		appearance: auto;
+		background: $input-bg;
+		color: $text-color;
+		border: 1px solid $input-border;
+		border-radius: $radius-sm;
+		padding: 6px 10px;
+		font-size: 13px;
+		font-weight: 500;
+		cursor: pointer;
+		transition: border-color $transition-fast;
+
+		&:hover,
+		&:focus-visible {
+			border-color: $brand-color;
+			outline: none;
+		}
+	}
+
+	.reset-filters-btn {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		padding: 6px 10px;
+		font-size: 12px;
+		font-weight: 500;
+		color: $text-muted;
+		border: 1px solid $card-border;
+		border-radius: $radius-sm;
+		transition:
+			color $transition-fast,
+			border-color $transition-fast;
+
+		&:hover {
+			color: $text-color;
+			border-color: $brand-color;
+		}
 	}
 </style>

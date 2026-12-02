@@ -9,6 +9,7 @@
 	import { userHasPermission } from "@/lib/util/helpers";
 	import { notify } from "@/lib/util/notify";
 	import { UserPermission, UserType, type ManagedUser } from "@/types";
+	import { untrack } from "svelte";
 
 	interface UpdateUserRequest {
 		permissions?: number;
@@ -20,18 +21,27 @@
 		onClose: (saved?: boolean) => void;
 	}
 
-	let { user, onClose }: Props = $props();
+	let { user = $bindable(), onClose }: Props = $props();
 
 	let error: string | undefined = $state();
 	let saving = $state(false);
 
-	const initialPerms = user.permissions;
-	const initialType = user.type;
+	const initialPerms = untrack(() => user.permissions);
+	const initialType = untrack(() => user.type);
 
-	let adminPerm = $state(userHasPermission(user.permissions, UserPermission.PERM_ADMIN));
-	let requestContentPerm = $state(userHasPermission(user.permissions, UserPermission.PERM_REQUEST_CONTENT));
-	let autoApprovePerm = $state(userHasPermission(user.permissions, UserPermission.PERM_REQUEST_CONTENT_AUTO_APPROVE));
-	let selectedType = $state<UserType>(user.type);
+	let adminPerm = $state(
+		userHasPermission(initialPerms, UserPermission.PERM_ADMIN),
+	);
+	let requestContentPerm = $state(
+		userHasPermission(initialPerms, UserPermission.PERM_REQUEST_CONTENT),
+	);
+	let autoApprovePerm = $state(
+		userHasPermission(
+			initialPerms,
+			UserPermission.PERM_REQUEST_CONTENT_AUTO_APPROVE,
+		),
+	);
+	let selectedType = $state<UserType>(initialType);
 
 	function computePermissions(): number {
 		let p = UserPermission.PERM_NONE;
@@ -190,10 +200,18 @@
 		>
 			{#if confirmingDelete}
 				<div class="btns delete-confirm">
-					<button class="danger" disabled={deleting} onclick={() => deleteUser()}>
+					<button
+						class="danger"
+						disabled={deleting}
+						onclick={() => deleteUser()}
+					>
 						{deleting ? "Deleting..." : `Yes, delete ${user.username}`}
 					</button>
-					<button class="plain" disabled={deleting} onclick={() => (confirmingDelete = false)}>
+					<button
+						class="plain"
+						disabled={deleting}
+						onclick={() => (confirmingDelete = false)}
+					>
 						Cancel
 					</button>
 				</div>

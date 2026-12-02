@@ -671,6 +671,9 @@ export type DiscoverFilterOption = `${DiscoverFilter}`;
 export interface DiscoverRequest extends PaginationParams {
 	type?: SearchType;
 	filter?: DiscoverFilter;
+	genre?: string;
+	year?: string;
+	minRating?: number;
 }
 
 export interface PersonDetailsResponse {

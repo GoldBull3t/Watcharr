@@ -345,4 +345,3 @@ func (s *Service) LoginOIDC(req OIDCCallbackRequest) (AuthResponse, error) {
 	}
 	return AuthResponse{Token: jwtToken}, nil
 }
-

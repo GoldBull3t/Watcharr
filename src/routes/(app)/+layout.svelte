@@ -89,14 +89,17 @@
 		navSearchLoading = true;
 		navSearchDebounce = window.setTimeout(async () => {
 			try {
-				const res = await req.get<PaginationResponse<Media, unknown>>("/search", {
-					params: {
-						query: query.trim(),
-						type: "multi",
-						page: 1,
-						preferMyList: "true",
+				const res = await req.get<PaginationResponse<Media, unknown>>(
+					"/search",
+					{
+						params: {
+							query: query.trim(),
+							type: "multi",
+							page: 1,
+							preferMyList: "true",
+						},
 					},
-				});
+				);
 				if (res?.results) {
 					navSearchResults = res.results.slice(0, 6);
 				} else {
@@ -171,7 +174,9 @@
 		navSearchFocused = false;
 		navSearchResults = [];
 		navSearchQuery = "";
-		goto(resolve(`/search?query=${encodeURIComponent(query)}&preferMyList=true`));
+		goto(
+			resolve(`/search?query=${encodeURIComponent(query)}&preferMyList=true`),
+		);
 	}
 
 	function handleSearchKeyDown(ev: KeyboardEvent) {
@@ -399,7 +404,10 @@
 			window.addEventListener("resize", decideOnNavSplit);
 			window.document.addEventListener("scroll", docOnScroll);
 			window.document.addEventListener("keydown", handleGlobalKeybind);
-			window.document.addEventListener("pointerdown", handleDocumentPointerDown);
+			window.document.addEventListener(
+				"pointerdown",
+				handleDocumentPointerDown,
+			);
 
 			return () => {
 				window.removeEventListener("online", handleOnline);
@@ -476,7 +484,10 @@
 				oninput={(e) => performNavSearch((e.target as HTMLInputElement).value)}
 				onfocus={() => {
 					navSearchFocused = true;
-					if (navSearchQuery.trim().length >= 2 && navSearchResults.length === 0) {
+					if (
+						navSearchQuery.trim().length >= 2 &&
+						navSearchResults.length === 0
+					) {
 						performNavSearch(navSearchQuery);
 					}
 				}}
@@ -511,7 +522,9 @@
 							{#each navSearchResults as item, idx (item.ids.tmdb || item.ids.igdb || item.name || idx)}
 								<a
 									href={resolve(getMediaHref(item) as any)}
-									class="preview-item {navSelectedIndex === idx ? 'selected' : ''}"
+									class="preview-item {navSelectedIndex === idx
+										? 'selected'
+										: ''}"
 									onclick={(e) => {
 										e.preventDefault();
 										navigateToMedia(item);
@@ -545,7 +558,11 @@
 											{/if}
 										</div>
 										<div class="preview-sub">
-											<span class="preview-badge {getMediaBadge(item).toLowerCase()}">
+											<span
+												class="preview-badge {getMediaBadge(
+													item,
+												).toLowerCase()}"
+											>
 												{getMediaBadge(item)}
 											</span>
 											{#if getMediaYear(item)}
@@ -562,7 +579,11 @@
 								class="plain preview-view-all"
 								onclick={() => submitFullSearch()}
 							>
-								<span>Ver todos os resultados para <strong>"{navSearchQuery.trim()}"</strong></span>
+								<span
+									>Ver todos os resultados para <strong
+										>"{navSearchQuery.trim()}"</strong
+									></span
+								>
 								<kbd>Enter ↵</kbd>
 							</button>
 						</div>
@@ -1513,13 +1534,21 @@
 		}
 
 		@keyframes vt-fade-out {
-			from { opacity: 1; }
-			to { opacity: 0; }
+			from {
+				opacity: 1;
+			}
+			to {
+				opacity: 0;
+			}
 		}
 
 		@keyframes vt-fade-in {
-			from { opacity: 0; }
-			to { opacity: 1; }
+			from {
+				opacity: 0;
+			}
+			to {
+				opacity: 1;
+			}
 		}
 	}
 </style>

@@ -141,10 +141,10 @@ func DamerauLevenshtein(s1, s2 string) int {
 			}
 
 			h[i+1][j+1] = minInt(
-				h[i][j+1]+1,                     // deletion
-				h[i+1][j]+1,                     // insertion
-				h[i][j]+cost,                    // substitution
-				h[i1][j1]+(i-i1-1)+1+(j-j1-1),   // transposition
+				h[i][j+1]+1,  // deletion
+				h[i+1][j]+1,  // insertion
+				h[i][j]+cost, // substitution
+				h[i1][j1]+(i-i1-1)+1+(j-j1-1), // transposition
 			)
 		}
 		lastRow[r1[i-1]] = i

@@ -5,6 +5,7 @@
 	import tooltip from "@/lib/actions/tooltip";
 	import { req } from "@/lib/util/api";
 	import { notify } from "@/lib/util/notify";
+	import { t } from "@/lib/i18n";
 	import type { UpNextItem } from "@/types";
 
 	interface Props {
@@ -24,7 +25,7 @@
 		const label = `S${String(item.seasonNumber).padStart(2, "0")}E${String(item.episodeNumber).padStart(2, "0")}`;
 		const nid = notify({
 			type: "loading",
-			text: `A marcar ${item.showTitle} ${label} como visto...`,
+			text: t("upnext.marking", { show: item.showTitle, ep: label }),
 		});
 
 		try {
@@ -38,14 +39,16 @@
 			notify({
 				id: nid,
 				type: "success",
-				text: `${item.showTitle} ${label} marcado como visto!`,
+				text: t("upnext.marked", { show: item.showTitle, ep: label }),
 			});
 
 			// Optimistic local update: advance episode or remove card if season finished
 			if (item.episodesRemaining && item.episodesRemaining > 1) {
 				item.episodeNumber += 1;
 				item.episodesRemaining -= 1;
-				item.episodeName = `Episódio ${item.episodeNumber}`;
+				item.episodeName = t("upnext.episode_num", {
+					num: item.episodeNumber,
+				});
 			} else {
 				items = items.filter((it) => it.watchedId !== item.watchedId);
 			}
@@ -58,7 +61,7 @@
 			notify({
 				id: nid,
 				type: "error",
-				text: err?.message || "Falha ao marcar episódio como visto.",
+				text: err?.message || t("upnext.mark_failed"),
 			});
 		} finally {
 			updatingWatchedId = null;
@@ -90,17 +93,17 @@
 </script>
 
 {#if items && items.length > 0}
-	<section class="up-next-section" aria-label="A Seguir (Up Next)">
+	<section class="up-next-section" aria-label={t("upnext.title")}>
 		<div class="section-header">
 			<div class="title-cluster">
 				<span class="header-icon-wrap">
 					<Icon i="play" wh={14} />
 				</span>
-				<h3 class="norm">A Seguir (Up Next)</h3>
+				<h3 class="norm">{t("upnext.title")}</h3>
 				<span class="count-badge">{items.length}</span>
 			</div>
 			<span class="section-subtitle">
-				Próximos episódios prontos a ver com 1 clique
+				{t("upnext.subtitle")}
 			</span>
 		</div>
 

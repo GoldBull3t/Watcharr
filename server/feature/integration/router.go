@@ -211,4 +211,3 @@ func (r *Router) RegenerateUserApiKey(c *gin.Context) {
 		"apiKey": key,
 	})
 }
-

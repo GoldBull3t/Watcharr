@@ -8,6 +8,8 @@ ARG TARGETARCH
 
 WORKDIR /server
 
+RUN apk --no-cache add ca-certificates tzdata
+
 # Cache Go modules layer
 COPY server/go.mod server/go.sum ./
 RUN go mod download
@@ -15,8 +17,8 @@ RUN go mod download
 # Copy server source code
 COPY server/ ./
 
-# Cross-compile for target architecture (runs natively on build machine, super fast)
-RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH:-amd64} go build -ldflags="-s -w" -o /server/watcharr .
+# Cross-compile static stripped binary for target architecture
+RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH:-amd64} go build -trimpath -ldflags="-s -w" -o /server/watcharr .
 
 #
 # Frontend (Static assets build runs natively on host platform)
@@ -27,7 +29,7 @@ WORKDIR /app
 
 # Cache package dependencies layer
 COPY package*.json ./
-RUN npm install
+RUN npm ci --no-audit --no-fund
 
 # Copy source and build static bundle
 COPY ./src ./src
@@ -37,24 +39,23 @@ COPY vite.config.ts svelte.config.js tsconfig.json ./
 RUN npm run build
 
 #
-# Production (Target architecture runner)
+# Production (Zero-OS scratch runner for minimal image footprint)
 #
-FROM alpine:3.21 AS runner
+FROM scratch AS runner
 
 WORKDIR /
-
-# Install ca-certificates and tzdata for HTTPS & timezones
-RUN apk --no-cache add ca-certificates tzdata
 
 ENV GOMEMLIMIT=35MiB \
     GODEBUG=madvdontneed=1
 
+COPY --from=server /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
+COPY --from=server /usr/share/zoneinfo /usr/share/zoneinfo
 COPY --from=server /server/watcharr /watcharr
 COPY --from=ui /app/build /ui
 
 EXPOSE 3080
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-  CMD wget -q -O /dev/null "http://127.0.0.1:${PORT:-${WATCHARR_PORT:-3080}}/api/health" || exit 1
+  CMD ["/watcharr", "-healthcheck"]
 
-CMD ["/watcharr"]
+ENTRYPOINT ["/watcharr"]

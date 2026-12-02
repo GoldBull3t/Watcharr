@@ -3,12 +3,21 @@
 	import { SvelteDate } from "svelte/reactivity";
 	import Icon from "@/lib/Icon.svelte";
 	import Error from "@/lib/Error.svelte";
-	import Modal from "@/lib/Modal.svelte";
+	import SpinnerTiny from "@/lib/SpinnerTiny.svelte";
 	import { req } from "@/lib/util/api";
+	import { notify } from "@/lib/util/notify";
 	import { store } from "@/store.svelte";
-	import type { CalendarEvent, CalendarFilter, CalendarType } from "@/types";
+	import type {
+		CalendarEvent,
+		CalendarFilter,
+		CalendarType,
+		Media,
+	} from "@/types";
 	import CalendarWebhookModal from "@/lib/calendar/CalendarWebhookModal.svelte";
+	import CalendarDayModal from "@/lib/calendar/CalendarDayModal.svelte";
+	import { downloadIcsFile } from "@/lib/calendar/icsExport";
 	import RelativeDateBadge from "@/lib/content/RelativeDateBadge.svelte";
+	import { t } from "@/lib/i18n";
 
 	type CalendarViewMode = "month" | "week" | "wall" | "agenda";
 
@@ -59,6 +68,55 @@
 	// State for day releases modal when day has multiple releases
 	let activeDayModalDate: string | undefined = $state();
 	let activeDayModalEvents: CalendarEvent[] = $state([]);
+	let markingEpisodeIds: Record<string, boolean> = $state({});
+	let watchedEpisodeIds: Record<string, boolean> = $state({});
+	const todayIsoStr = formatLocalDate(new Date());
+
+	async function markCalendarEpisodeWatched(ev: CalendarEvent, e: MouseEvent) {
+		e.preventDefault();
+		e.stopPropagation();
+		if (
+			ev.mediaType !== "tv" ||
+			!ev.episodeNumber ||
+			markingEpisodeIds[ev.id] ||
+			watchedEpisodeIds[ev.id]
+		) {
+			return;
+		}
+		markingEpisodeIds = { ...markingEpisodeIds, [ev.id]: true };
+		try {
+			const showData = await req.get<Media>(`/content/tv/${ev.mediaId}`);
+			const watchedId = showData?.watched?.id;
+			if (!watchedId) {
+				notify({ type: "error", text: t("upnext.mark_failed") });
+				return;
+			}
+			await req.post("/watched/episode", {
+				watchedId,
+				seasonNumber: ev.seasonNumber ?? 1,
+				episodeNumber: ev.episodeNumber,
+				status: "FINISHED",
+			});
+			watchedEpisodeIds = { ...watchedEpisodeIds, [ev.id]: true };
+			notify({ type: "success", text: t("calendar.watched_done") });
+		} catch (err) {
+			console.error("Calendar: Failed to mark episode watched:", err);
+			notify({ type: "error", text: t("upnext.mark_failed") });
+		} finally {
+			const next = { ...markingEpisodeIds };
+			delete next[ev.id];
+			markingEpisodeIds = next;
+		}
+	}
+
+	function handleExportIcs() {
+		if (!displayedEvents || displayedEvents.length === 0) {
+			notify({ type: "error", text: t("calendar.export_ics_empty") });
+			return;
+		}
+		downloadIcsFile(displayedEvents);
+		notify({ type: "success", text: t("calendar.export_ics_done") });
+	}
 
 	function openDayModal(dateStr: string, eventsList: CalendarEvent[]) {
 		activeDayModalDate = dateStr;
@@ -352,7 +410,7 @@
 </script>
 
 <svelte:head>
-	<title>Calendar - Watcharr</title>
+	<title>{t("calendar.page_title")}</title>
 </svelte:head>
 
 <div class="calendar-page">
@@ -361,22 +419,24 @@
 		<div class="left-controls">
 			<div class="title-with-icon">
 				<Icon i="calendar" wh={26} />
-				<h2 class="page-title">Release Calendar</h2>
+				<h2 class="page-title">{t("calendar.title")}</h2>
 			</div>
 
 			<div class="nav-cluster">
 				<button
 					class="plain icon-btn"
 					onclick={prevPeriod}
-					aria-label="Previous period"
+					aria-label={t("dashboard.spotlight_prev")}
 				>
 					<Icon i="chevron" wh={18} facing="left" />
 				</button>
-				<button class="today-btn" onclick={jumpToday}> Today </button>
+				<button class="today-btn" onclick={jumpToday}>
+					{t("calendar.today")}
+				</button>
 				<button
 					class="plain icon-btn"
 					onclick={nextPeriod}
-					aria-label="Next period"
+					aria-label={t("dashboard.spotlight_next")}
 				>
 					<Icon i="chevron" wh={18} facing="right" />
 				</button>
@@ -392,14 +452,14 @@
 					class:active={scopeFilter === "library"}
 					onclick={() => (scopeFilter = "library")}
 				>
-					My Library
+					{t("calendar.scope_library")}
 				</button>
 				<button
 					class="pill-btn"
 					class:active={scopeFilter === "all"}
 					onclick={() => (scopeFilter = "all")}
 				>
-					All Releases
+					{t("calendar.scope_all")}
 				</button>
 			</div>
 
@@ -409,10 +469,10 @@
 				class="pill-btn active-watching-toggle"
 				class:active={activeOnly}
 				onclick={toggleActiveOnly}
-				title="Filtrar calendário para exibir apenas séries com status 'A Ver' (Watching)"
+				title={t("calendar.active_only")}
 			>
 				<span class="active-dot" class:is-on={activeOnly}></span>
-				<span class="toggle-label">Apenas Ativas</span>
+				<span class="toggle-label">{t("calendar.active_only")}</span>
 				{#if watchingEventsCount > 0}
 					<span class="watching-count">{watchingEventsCount}</span>
 				{/if}
@@ -425,21 +485,21 @@
 					class:active={typeFilter === "all"}
 					onclick={() => (typeFilter = "all")}
 				>
-					All
+					{t("status.all")}
 				</button>
 				<button
 					class="pill-btn"
 					class:active={typeFilter === "movie"}
 					onclick={() => (typeFilter = "movie")}
 				>
-					Movies
+					{t("profile.movies")}
 				</button>
 				<button
 					class="pill-btn"
 					class:active={typeFilter === "tv"}
 					onclick={() => (typeFilter = "tv")}
 				>
-					Shows
+					{t("profile.shows")}
 				</button>
 			</div>
 
@@ -449,35 +509,42 @@
 					class="pill-btn"
 					class:active={viewMode === "month"}
 					onclick={() => setViewMode("month")}
-					title="Vista de Calendário Mensal"
 				>
-					Mês
+					{t("calendar.view_month")}
 				</button>
 				<button
 					class="pill-btn"
 					class:active={viewMode === "week"}
 					onclick={() => setViewMode("week")}
-					title="Vista Semanal em Colunas"
 				>
-					Semana
+					{t("calendar.view_week")}
 				</button>
 				<button
 					class="pill-btn"
 					class:active={viewMode === "wall"}
 					onclick={() => setViewMode("wall")}
-					title="Vista Poster Wall (Galeria Visual de Estreias)"
 				>
-					Poster Wall
+					{t("calendar.view_wall")}
 				</button>
 				<button
 					class="pill-btn"
 					class:active={viewMode === "agenda"}
 					onclick={() => setViewMode("agenda")}
-					title="Vista de Agenda Cronológica"
 				>
-					Agenda
+					{t("calendar.view_agenda")}
 				</button>
 			</div>
+
+			<!-- Export .ics -->
+			<button
+				type="button"
+				class="pill-btn"
+				onclick={handleExportIcs}
+				title={t("calendar.export_ics")}
+			>
+				<Icon i="download" wh={14} />
+				<span class="btn-label">{t("calendar.export_ics")}</span>
+			</button>
 
 			<!-- Webhook Alerts Button -->
 			<button
@@ -832,46 +899,82 @@
 							<div class="agenda-events-list">
 								{#each group.events as ev (ev.id)}
 									{@const poster = getPosterSrc(ev)}
-									<a href={resolve(getMediaHref(ev))} class="agenda-event-card">
-										<div class="agenda-thumb">
-											{#if poster}
-												<img src={poster} alt={ev.title} loading="lazy" />
-											{:else}
-												<div class="fallback-icon">
-													<Icon
-														i={ev.mediaType === "movie" ? "film" : "tv"}
-														wh={24}
-													/>
-												</div>
-											{/if}
-										</div>
-
-										<div class="agenda-details">
-											<div class="agenda-top-row">
-												<h4 class="agenda-title">{ev.title}</h4>
-												<div class="agenda-badges">
-													{#if ev.episodeNumber}
-														<span class="badge ep">
-															S{ev.seasonNumber} · E{ev.episodeNumber}
-														</span>
-													{:else}
-														<span class="badge movie">Movie</span>
-													{/if}
-													{#if ev.inLibrary && ev.status}
-														<span class="badge status">{ev.status}</span>
-													{/if}
-												</div>
+									{@const isMarked = Boolean(watchedEpisodeIds[ev.id])}
+									{@const isMarking = Boolean(markingEpisodeIds[ev.id])}
+									{@const isOverdue =
+										ev.releaseDate < todayIsoStr &&
+										!isMarked &&
+										ev.status !== "FINISHED"}
+									<div class="agenda-event-card">
+										<a
+											href={resolve(getMediaHref(ev))}
+											class="agenda-event-link"
+										>
+											<div class="agenda-thumb">
+												{#if poster}
+													<img src={poster} alt={ev.title} loading="lazy" />
+												{:else}
+													<div class="fallback-icon">
+														<Icon
+															i={ev.mediaType === "movie" ? "film" : "tv"}
+															wh={24}
+														/>
+													</div>
+												{/if}
 											</div>
 
-											{#if ev.episodeName}
-												<span class="agenda-ep-title">{ev.episodeName}</span>
-											{/if}
+											<div class="agenda-details">
+												<div class="agenda-top-row">
+													<h4 class="agenda-title">{ev.title}</h4>
+													<div class="agenda-badges">
+														{#if ev.episodeNumber}
+															<span class="badge ep">
+																S{ev.seasonNumber} · E{ev.episodeNumber}
+															</span>
+														{:else}
+															<span class="badge movie"
+																>{t("dashboard.type_movie")}</span
+															>
+														{/if}
+														{#if ev.inLibrary && ev.status}
+															<span class="badge status">{ev.status}</span>
+														{/if}
+														{#if isOverdue}
+															<span class="badge overdue"
+																>{t("calendar.overdue")}</span
+															>
+														{/if}
+													</div>
+												</div>
 
-											{#if ev.overview}
-												<p class="agenda-overview">{ev.overview}</p>
-											{/if}
-										</div>
-									</a>
+												{#if ev.episodeName}
+													<span class="agenda-ep-title">{ev.episodeName}</span>
+												{/if}
+
+												{#if ev.overview}
+													<p class="agenda-overview">{ev.overview}</p>
+												{/if}
+											</div>
+										</a>
+
+										{#if ev.mediaType === "tv" && ev.episodeNumber && ev.inLibrary}
+											<button
+												type="button"
+												class="agenda-watch-btn"
+												class:is-done={isMarked}
+												disabled={isMarking || isMarked}
+												onclick={(e) => markCalendarEpisodeWatched(ev, e)}
+												title={t("calendar.mark_watched")}
+											>
+												{#if isMarking}
+													<SpinnerTiny />
+												{:else}
+													<Icon i="check" wh={14} />
+												{/if}
+												<span>{t("calendar.mark_watched")}</span>
+											</button>
+										{/if}
+									</div>
 								{/each}
 							</div>
 						</div>
@@ -882,56 +985,15 @@
 	{/if}
 
 	{#if activeDayModalDate && activeDayModalEvents.length > 0}
-		<Modal
-			title={`Releases for ${new SvelteDate(activeDayModalDate + "T00:00:00").toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}`}
-			desc={`${activeDayModalEvents.length} items scheduled`}
+		<CalendarDayModal
+			dateStr={activeDayModalDate}
+			events={activeDayModalEvents}
+			markingIds={markingEpisodeIds}
+			watchedIds={watchedEpisodeIds}
+			todayStr={todayIsoStr}
 			onClose={closeDayModal}
-			maxWidth="640px"
-		>
-			<div class="day-modal-list small-scrollbar">
-				{#each activeDayModalEvents as ev (ev.id)}
-					{@const poster = getPosterSrc(ev)}
-					<a
-						href={resolve(getMediaHref(ev))}
-						class="day-modal-item"
-						onclick={closeDayModal}
-					>
-						<div class="modal-item-thumb">
-							{#if poster}
-								<img src={poster} alt={ev.title} loading="lazy" />
-							{:else}
-								<div class="thumb-fallback">
-									<Icon i={ev.mediaType === "tv" ? "tv" : "film"} wh={22} />
-								</div>
-							{/if}
-						</div>
-						<div class="modal-item-info">
-							<div class="item-title-row">
-								<strong class="item-title">{ev.title}</strong>
-								<span
-									class="badge {ev.mediaType === 'tv'
-										? 'badge-tv'
-										: 'badge-movie'}"
-								>
-									{ev.mediaType === "tv" ? "TV Show" : "Movie"}
-								</span>
-							</div>
-							{#if ev.episodeNumber}
-								<span class="item-ep-badge">
-									Season {ev.seasonNumber}, Episode {ev.episodeNumber}
-									{#if ev.episodeName}
-										— "{ev.episodeName}"
-									{/if}
-								</span>
-							{/if}
-							{#if ev.overview}
-								<p class="item-overview">{ev.overview}</p>
-							{/if}
-						</div>
-					</a>
-				{/each}
-			</div>
-		</Modal>
+			onMarkEpisodeWatched={markCalendarEpisodeWatched}
+		/>
 	{/if}
 
 	<CalendarWebhookModal bind:open={webhookModalOpen} />
@@ -954,13 +1016,11 @@
 		justify-content: space-between;
 		flex-wrap: wrap;
 		gap: 16px;
-		background: rgba(22, 27, 38, 0.7);
-		border: 1px solid rgba(255, 255, 255, 0.08);
-		border-radius: 18px;
+		background: $card-bg;
+		border: 1px solid $card-border;
+		border-radius: $radius-lg;
 		padding: 16px 20px;
-		box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-		backdrop-filter: blur(16px);
-		-webkit-backdrop-filter: blur(16px);
+		box-shadow: $card-shadow;
 	}
 
 	.left-controls {
@@ -973,7 +1033,7 @@
 			display: flex;
 			align-items: center;
 			gap: 10px;
-			color: #ffffff;
+			color: $text-color;
 
 			.page-title {
 				margin: 0;
@@ -1357,111 +1417,6 @@
 		}
 	}
 
-	.day-modal-list {
-		display: flex;
-		flex-direction: column;
-		gap: 10px;
-		max-height: 60vh;
-		overflow-y: auto;
-		padding: 6px 2px;
-
-		.day-modal-item {
-			display: flex;
-			gap: 14px;
-			padding: 12px;
-			background: rgba(22, 27, 40, 0.6);
-			border: 1px solid rgba(255, 255, 255, 0.08);
-			border-radius: 12px;
-			text-decoration: none;
-			color: inherit;
-			transition: all 140ms ease;
-
-			&:hover {
-				background: rgba(28, 35, 52, 0.95);
-				border-color: rgba(99, 102, 241, 0.4);
-				transform: translateY(-1px);
-			}
-
-			.modal-item-thumb {
-				width: 52px;
-				height: 78px;
-				border-radius: 6px;
-				overflow: hidden;
-				background: #000;
-				flex-shrink: 0;
-
-				img {
-					width: 100%;
-					height: 100%;
-					object-fit: cover;
-				}
-
-				.thumb-fallback {
-					width: 100%;
-					height: 100%;
-					display: flex;
-					align-items: center;
-					justify-content: center;
-					color: rgba(255, 255, 255, 0.4);
-				}
-			}
-
-			.modal-item-info {
-				display: flex;
-				flex-direction: column;
-				gap: 4px;
-				flex: 1;
-				min-width: 0;
-
-				.item-title-row {
-					display: flex;
-					align-items: center;
-					justify-content: space-between;
-					gap: 8px;
-
-					.item-title {
-						font-size: 14px;
-						font-weight: 700;
-						color: #ffffff;
-					}
-
-					.badge {
-						font-size: 10.5px;
-						font-weight: 600;
-						padding: 2px 7px;
-						border-radius: 4px;
-
-						&.badge-tv {
-							background: rgba(99, 102, 241, 0.2);
-							color: #818cf8;
-						}
-						&.badge-movie {
-							background: rgba(245, 158, 11, 0.2);
-							color: #fbbf24;
-						}
-					}
-				}
-
-				.item-ep-badge {
-					font-size: 12px;
-					font-weight: 600;
-					color: #60a5fa;
-				}
-
-				.item-overview {
-					margin: 2px 0 0;
-					font-size: 12px;
-					line-height: 1.4;
-					color: rgba(255, 255, 255, 0.6);
-					display: -webkit-box;
-					-webkit-line-clamp: 2;
-					line-clamp: 2;
-					-webkit-box-orient: vertical;
-					overflow: hidden;
-				}
-			}
-		}
-	}
 
 	/* WEEK VIEW STYLES */
 	.week-container {
@@ -2205,5 +2160,50 @@
 		);
 		background-size: 200% 100%;
 		animation: shimmer 1.8s infinite ease-in-out;
+	}
+
+	.agenda-event-link {
+		display: flex;
+		align-items: flex-start;
+		gap: 16px;
+		flex: 1;
+		min-width: 0;
+		text-decoration: none;
+		color: inherit;
+	}
+
+	.agenda-watch-btn {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		padding: 7px 12px;
+		border-radius: $radius-sm;
+		border: 1px solid $card-border;
+		background: $card-bg;
+		color: $text-color;
+		font-size: 12px;
+		font-weight: 600;
+		cursor: pointer;
+		flex-shrink: 0;
+		align-self: center;
+		transition:
+			border-color $transition-fast,
+			color $transition-fast;
+
+		&:hover:not(:disabled) {
+			border-color: $success;
+			color: $success;
+		}
+
+		&.is-done {
+			background: rgba(16, 185, 129, 0.15);
+			border-color: $success;
+			color: $success;
+		}
+	}
+
+	.badge.overdue {
+		background: rgba(245, 158, 11, 0.15);
+		color: $warn;
 	}
 </style>

@@ -32,7 +32,7 @@ func TestPushSubscriptionLifecycle(t *testing.T) {
 
 	// Test Subscribe
 	subReq := push.SubscribeRequest{
-		Endpoint: "https://fcm.googleapis.com/fcm/send/test-token-12345",
+		Endpoint:  "https://fcm.googleapis.com/fcm/send/test-token-12345",
 		UserAgent: "Mozilla/5.0 Chrome/130.0",
 	}
 	subReq.Keys.P256dh = "BCVxsGwycehlpFvT"
@@ -88,4 +88,3 @@ func TestPushSubscriptionLifecycle(t *testing.T) {
 		t.Fatalf("expected 0 sent notifications, got %d", sent)
 	}
 }
-
