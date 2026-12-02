@@ -253,19 +253,19 @@
 				{#if spotlightItems.length > 1}
 					<button
 						type="button"
-						class="nav-arrow prev"
+						class="plain nav-arrow prev"
 						onclick={prevSlide}
 						aria-label={t("dashboard.spotlight_prev")}
 					>
-						<Icon i="chevron" wh={18} facing="left" />
+						<Icon i="chevron" wh={20} facing="left" />
 					</button>
 					<button
 						type="button"
-						class="nav-arrow next"
+						class="plain nav-arrow next"
 						onclick={nextSlide}
 						aria-label={t("dashboard.spotlight_next")}
 					>
-						<Icon i="chevron" wh={18} facing="right" />
+						<Icon i="chevron" wh={20} facing="right" />
 					</button>
 				{/if}
 
@@ -656,19 +656,26 @@
 		top: 50%;
 		transform: translateY(-50%);
 		z-index: 5;
-		width: 38px;
-		height: 38px;
+		width: 40px;
+		height: 40px;
+		padding: 0;
 		border-radius: 50%;
-		background: rgba(13, 17, 26, 0.6);
-		border: 1px solid rgba(255, 255, 255, 0.12);
+		background: rgba(13, 17, 26, 0.72);
+		border: 1px solid rgba(255, 255, 255, 0.18);
 		color: #ffffff;
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		cursor: pointer;
 		backdrop-filter: blur(10px);
-		box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+		box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
 		transition: all 140ms ease;
+
+		:global(svg) {
+			width: 20px;
+			height: 20px;
+			flex-shrink: 0;
+		}
 
 		&:hover {
 			background: rgba(99, 102, 241, 0.8);
