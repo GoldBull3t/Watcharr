@@ -24,6 +24,29 @@
 		}
 	}
 
+	function toggleFamilyMode() {
+		store.familyMode = !store.familyMode;
+		if (typeof localStorage !== "undefined") {
+			localStorage.setItem(
+				"watcharr_family_mode",
+				store.familyMode ? "true" : "false",
+			);
+		}
+	}
+
+	function toggleCouchMode() {
+		store.couchMode = !store.couchMode;
+		if (typeof localStorage !== "undefined") {
+			localStorage.setItem(
+				"watcharr_couch_mode",
+				store.couchMode ? "true" : "false",
+			);
+		}
+		if (typeof document !== "undefined") {
+			document.documentElement.classList.toggle("couch-mode", store.couchMode);
+		}
+	}
+
 	function logout() {
 		if (user?.type === UserType.Proxy) {
 			// Proxy users logout flow is different.
@@ -107,6 +130,12 @@
 	{/if}
 	<button type="button" class="plain lang-toggle" onclick={toggleLanguage}>
 		🌐 {i18n.currentLocale === "pt" ? "Português" : "English"}
+	</button>
+	<button type="button" class="plain" onclick={toggleFamilyMode}>
+		{store.familyMode ? "✓ " : ""}{t("nav.family_mode")}
+	</button>
+	<button type="button" class="plain" onclick={toggleCouchMode}>
+		{store.couchMode ? "✓ " : ""}{t("couch.mode_on")}
 	</button>
 	<button type="button" class="plain logout" onclick={() => logout()}
 		>{t("nav.logout")}</button

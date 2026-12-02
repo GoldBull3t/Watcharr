@@ -47,6 +47,8 @@ interface Store {
 	follows: Follow[];
 	wlDetailedView: WLDetailedViewOption[];
 	tags: Tag[];
+	familyMode: boolean;
+	couchMode: boolean;
 }
 
 /**
@@ -67,6 +69,12 @@ const _store: Store = $state({
 	follows: [],
 	wlDetailedView: [],
 	tags: [],
+	familyMode:
+		typeof localStorage !== "undefined" &&
+		localStorage.getItem("watcharr_family_mode") === "true",
+	couchMode:
+		typeof localStorage !== "undefined" &&
+		localStorage.getItem("watcharr_couch_mode") === "true",
 });
 
 function computeSortAndFiltersForQueryParams(

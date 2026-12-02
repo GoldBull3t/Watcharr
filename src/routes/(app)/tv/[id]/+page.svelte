@@ -46,6 +46,7 @@
 	import Genres from "@/lib/content/Genres.svelte";
 	import { MediaStatusShow } from "@/lib/types/mediaStatus.js";
 	import SeriesProgress from "@/lib/season/SeriesProgress.svelte";
+	import BingeCalculatorCard from "@/lib/season/BingeCalculatorCard.svelte";
 	import NextEpisodeCard from "@/lib/season/NextEpisodeCard.svelte";
 	import MediaLightbox from "@/lib/content/MediaLightbox.svelte";
 	import CancellationGuardBadge from "@/lib/content/CancellationGuardBadge.svelte";
@@ -599,6 +600,7 @@
 				{#if show.watched}
 					<SeriesProgress seasons={show.seasons} watchedItem={show.watched} />
 				{/if}
+				<BingeCalculatorCard {show} />
 
 				{#if data?.tvId}
 					<SeasonsList

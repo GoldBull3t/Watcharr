@@ -40,6 +40,8 @@ func (r *Router) AddRoutes() {
 	watched.PUT("/bulk", r.BulkUpdateWatched)
 	watched.POST("/bulk-update", r.BulkUpdateWatched)
 	watched.POST("/bulk-delete", r.BulkDeleteWatched)
+	watched.GET("/health-check", r.GetLibraryHealth)
+	watched.POST("/auto-pause", r.AutoPauseStale)
 	watched.PUT(":id", r.UpdateWatched)
 	watched.DELETE(":id", r.DeleteWatched)
 	// TODO Move add/delete watched from tag to the `tag` package (the service code is there so the route may as well be under there, also avoids a circular dep).

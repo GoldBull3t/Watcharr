@@ -115,11 +115,50 @@
 		"classic",
 	];
 
-	let filteredDiscoverData = $derived(
-		hideInLibrary
-			? (dataLoader.state.data ?? []).filter((w) => !w.watched)
-			: (dataLoader.state.data ?? []),
-	);
+	const matureCerts = new Set([
+		"R",
+		"NC-17",
+		"TV-MA",
+		"18",
+		"M/18",
+		"Adults Only",
+		"X",
+	]);
+
+	let filteredDiscoverData = $derived.by(() => {
+		let list = dataLoader.state.data ?? [];
+		if (hideInLibrary) {
+			list = list.filter((w) => !w.watched);
+		}
+		if (store.familyMode) {
+			list = list.filter(
+				(w) =>
+					!w.certification || !matureCerts.has(w.certification.toUpperCase()),
+			);
+		}
+		return list;
+	});
+
+	function applySeasonalPreset(
+		preset: "all" | "horror" | "classics" | "anim" | "scifi",
+	) {
+		if (preset === "all") {
+			resetAdvancedFilters();
+			return;
+		}
+		selectedGenre = "";
+		selectedYear = "";
+		if (preset === "horror") {
+			selectedGenre = discoverType === SearchType.show ? "9648" : "27";
+		} else if (preset === "classics") {
+			selectedYear = "classic";
+		} else if (preset === "anim") {
+			selectedGenre = "16";
+		} else if (preset === "scifi") {
+			selectedGenre = discoverType === SearchType.show ? "10765" : "878";
+		}
+		dataLoader.runFn(PaginatedLoaderRunFnAction.Reset);
+	}
 	let discoverType: SearchType | undefined = $derived.by(() => {
 		const t = page.url.searchParams.get("type");
 		if (t) {
@@ -353,6 +392,49 @@
 						{/each}
 					</div>
 				{/if}
+
+				<div class="provider-chips-row seasonal-row">
+					<button
+						type="button"
+						class="provider-chip"
+						class:active={!selectedGenre && !selectedYear}
+						onclick={() => applySeasonalPreset("all")}
+					>
+						{t("discover.seasonal_all")}
+					</button>
+					<button
+						type="button"
+						class="provider-chip"
+						class:active={selectedGenre === "27" || selectedGenre === "9648"}
+						onclick={() => applySeasonalPreset("horror")}
+					>
+						🎃 {t("discover.seasonal_horror")}
+					</button>
+					<button
+						type="button"
+						class="provider-chip"
+						class:active={selectedYear === "classic"}
+						onclick={() => applySeasonalPreset("classics")}
+					>
+						🎞️ {t("discover.seasonal_classics")}
+					</button>
+					<button
+						type="button"
+						class="provider-chip"
+						class:active={selectedGenre === "16"}
+						onclick={() => applySeasonalPreset("anim")}
+					>
+						✨ {t("discover.seasonal_short_anim")}
+					</button>
+					<button
+						type="button"
+						class="provider-chip"
+						class:active={selectedGenre === "878" || selectedGenre === "10765"}
+						onclick={() => applySeasonalPreset("scifi")}
+					>
+						🚀 {t("discover.seasonal_scifi")}
+					</button>
+				</div>
 			{/if}
 		</div>
 

@@ -39,6 +39,8 @@
 	import { t, i18n } from "@/lib/i18n";
 	import WatcharrWrappedCard from "@/lib/profile/WatcharrWrappedCard.svelte";
 	import GamingBacklogCard from "@/lib/profile/GamingBacklogCard.svelte";
+	import AlmostCompleteSagasCard from "@/lib/profile/AlmostCompleteSagasCard.svelte";
+	import LibraryHealthModal from "@/lib/profile/LibraryHealthModal.svelte";
 	import GenreDonutChart from "@/lib/profile/GenreDonutChart.svelte";
 	import BackupManagementModal from "@/lib/profile/BackupManagementModal.svelte";
 	import ActivityWebhookModal from "@/lib/profile/ActivityWebhookModal.svelte";
@@ -82,6 +84,7 @@
 	let nuvioModalOpen = $state(false);
 	let dashboardModalOpen = $state(false);
 	let clearLibraryModalOpen = $state(false);
+	let libraryHealthModalOpen = $state(false);
 	let isWipingLibrary = $state(false);
 
 	let statusTab: "all" | "movie" | "tv" | "game" = $state("all");
@@ -392,6 +395,7 @@
 				{#if store.serverFeatures?.games}
 					<GamingBacklogCard />
 				{/if}
+				<AlmostCompleteSagasCard />
 
 				<!-- Partial History Transparency Notice -->
 				{#if profile.hasPartialHistory}
@@ -1148,6 +1152,13 @@
 						{t("profile.dashboard_integrations")}
 					</button>
 					<button
+						class="btn-action"
+						onclick={() => (libraryHealthModalOpen = true)}
+					>
+						<Icon i="sparkles" wh={16} />
+						{t("health.btn")}
+					</button>
+					<button
 						class="btn-action danger"
 						onclick={() => (clearLibraryModalOpen = true)}
 						title="Apagar todos os itens da biblioteca para testes"
@@ -1162,6 +1173,13 @@
 				<ExportListModal
 					onClose={() => {
 						exportModalOpen = false;
+					}}
+				/>
+			{/if}
+			{#if libraryHealthModalOpen}
+				<LibraryHealthModal
+					onClose={() => {
+						libraryHealthModalOpen = false;
 					}}
 				/>
 			{/if}

@@ -386,6 +386,36 @@ export const en = {
 
 	"offline.queued": "Offline: change queued for sync",
 	"offline.synced": "Synced {count} offline changes!",
+
+	"binge.title": "Binge Calculator",
+	"binge.remaining": "{eps} episodes left (~{hours}h)",
+	"binge.per_day": "ep/day",
+	"binge.finish_by": "Finish by {date} ({days}d)",
+	"binge.all_done": "All aired episodes watched!",
+
+	"person.filmography_progress": "Watched {watched} of {total} titles ({pct}%)",
+
+	"profile.sagas_almost": "Almost Complete Sagas",
+	"profile.sagas_left": "{left} left",
+
+	"health.btn": "Library Health & Auto-Pause",
+	"health.title": "Library Maintenance",
+	"health.desc": "Detect stale series, missing posters, or duplicates.",
+	"health.stale": "Inactive Watching (>6 months): {count}",
+	"health.missing_posters": "Items missing posters: {count}",
+	"health.duplicates": "Duplicate entries: {count}",
+	"health.auto_pause_btn": "Auto-Pause Stale ({count})",
+	"health.auto_paused_done": "Moved {count} inactive series to On Hold!",
+	"health.clean": "Your library looks healthy!",
+
+	"nav.family_mode": "Family Mode",
+	"calendar.hide_spoilers": "Hide Spoilers",
+	"couch.mode_on": "TV / Couch Mode",
+	"discover.seasonal_all": "All",
+	"discover.seasonal_horror": "Horror / Spooky",
+	"discover.seasonal_classics": "Classics (<1990)",
+	"discover.seasonal_short_anim": "Animation",
+	"discover.seasonal_scifi": "Sci-Fi & Space",
 } as const;
 
 export type TranslationKey = keyof typeof en;

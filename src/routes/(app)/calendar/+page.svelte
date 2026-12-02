@@ -70,6 +70,7 @@
 	let activeDayModalEvents: CalendarEvent[] = $state([]);
 	let markingEpisodeIds: Record<string, boolean> = $state({});
 	let watchedEpisodeIds: Record<string, boolean> = $state({});
+	let hideSpoilers = $state(Boolean(store.userSettings?.hideSpoilers));
 	const todayIsoStr = formatLocalDate(new Date());
 
 	async function markCalendarEpisodeWatched(ev: CalendarEvent, e: MouseEvent) {
@@ -550,6 +551,18 @@
 				</button>
 			</div>
 
+			<!-- Hide Spoilers Toggle -->
+			<button
+				type="button"
+				class="pill-btn"
+				class:active={hideSpoilers}
+				onclick={() => (hideSpoilers = !hideSpoilers)}
+				title={t("calendar.hide_spoilers")}
+			>
+				<Icon i={hideSpoilers ? "eye-closed" : "eye"} wh={14} />
+				<span class="btn-label">{t("calendar.hide_spoilers")}</span>
+			</button>
+
 			<!-- Export .ics & Live iCal Feed -->
 			<button
 				type="button"
@@ -972,11 +985,22 @@
 												</div>
 
 												{#if ev.episodeName}
-													<span class="agenda-ep-title">{ev.episodeName}</span>
+													<span
+														class="agenda-ep-title"
+														class:spoiler-blur={hideSpoilers &&
+															ev.releaseDate >= todayIsoStr}
+														>{ev.episodeName}</span
+													>
 												{/if}
 
 												{#if ev.overview}
-													<p class="agenda-overview">{ev.overview}</p>
+													<p
+														class="agenda-overview"
+														class:spoiler-blur={hideSpoilers &&
+															ev.releaseDate >= todayIsoStr}
+													>
+														{ev.overview}
+													</p>
 												{/if}
 											</div>
 										</a>
@@ -2228,5 +2252,15 @@
 	.badge.overdue {
 		background: rgba(245, 158, 11, 0.15);
 		color: $warn;
+	}
+
+	.spoiler-blur {
+		filter: blur(5px);
+		transition: filter 150ms ease;
+		user-select: none;
+
+		&:hover {
+			filter: blur(0);
+		}
 	}
 </style>

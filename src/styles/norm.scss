@@ -518,3 +518,18 @@
 		}
 	}
 }
+
+:root.couch-mode {
+	font-size: 17px;
+
+	a:focus,
+	a:focus-visible,
+	button:focus,
+	button:focus-visible,
+	[tabindex]:focus,
+	[tabindex]:focus-visible {
+		outline: 3px solid var(--brand-color, #f59e0b) !important;
+		outline-offset: 3px !important;
+		box-shadow: 0 0 0 6px var(--brand-glow, rgba(245, 158, 11, 0.25)) !important;
+	}
+}

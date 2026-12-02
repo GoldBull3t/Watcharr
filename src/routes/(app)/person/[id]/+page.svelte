@@ -17,6 +17,7 @@
 	import ExpandableText from "@/lib/content/ExpandableText.svelte";
 	import MediaDetailSkeleton from "@/lib/content/MediaDetailSkeleton.svelte";
 	import PosterGridSkeleton from "@/lib/dashboard/PosterGridSkeleton.svelte";
+	import { t } from "@/lib/i18n";
 
 	let { data } = $props();
 
@@ -59,6 +60,14 @@
 			loadPerson(controller.signal);
 		}
 		return () => controller.abort();
+	});
+
+	let filmographyStats = $derived.by(() => {
+		const list = credits?.credits || [];
+		if (list.length === 0) return null;
+		const watched = list.filter((c) => c.watched?.status === "FINISHED").length;
+		const pct = Math.round((watched / list.length) * 100);
+		return { watched, total: list.length, pct };
 	});
 
 	let sortedCredits = $derived.by(() => {
@@ -192,6 +201,23 @@
 		</div>
 		{#if credits}
 			{#if credits?.credits && credits?.credits?.length > 0}
+				{#if filmographyStats}
+					<div class="filmography-progress">
+						<span class="filmography-text">
+							{t("person.filmography_progress", {
+								watched: filmographyStats.watched,
+								total: filmographyStats.total,
+								pct: filmographyStats.pct,
+							})}
+						</span>
+						<div class="filmography-bar">
+							<div
+								class="filmography-fill"
+								style={`width:${filmographyStats.pct}%`}
+							></div>
+						</div>
+					</div>
+				{/if}
 				<div class="filters">
 					<div class="listFilter">
 						<span>On my list</span>
@@ -353,5 +379,36 @@
 		h4 {
 			font-weight: normal;
 		}
+	}
+
+	.filmography-progress {
+		max-width: 900px;
+		margin: 18px auto 0;
+		padding: 10px 14px;
+		border-radius: $radius-md;
+		background: $card-bg;
+		border: 1px solid $card-border;
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+	}
+
+	.filmography-text {
+		font-size: 13px;
+		font-weight: 600;
+		color: $text-color;
+	}
+
+	.filmography-bar {
+		height: 6px;
+		border-radius: $radius-full;
+		background: $accent-color;
+		overflow: hidden;
+	}
+
+	.filmography-fill {
+		height: 100%;
+		background: $brand-color;
+		border-radius: $radius-full;
 	}
 </style>

@@ -365,6 +365,44 @@
 				focusSearch();
 			}
 		}
+		if (
+			store.couchMode &&
+			(ev.key === "ArrowRight" ||
+				ev.key === "ArrowLeft" ||
+				ev.key === "ArrowDown" ||
+				ev.key === "ArrowUp")
+		) {
+			const target = ev.target as HTMLElement | null;
+			const tag = target?.tagName?.toLowerCase();
+			if (
+				tag !== "input" &&
+				tag !== "textarea" &&
+				tag !== "select" &&
+				!target?.isContentEditable
+			) {
+				const focusables = Array.from(
+					document.querySelectorAll<HTMLElement>(
+						"main a[href], main button:not([disabled]), .poster-list-wrapper li .container[tabindex]",
+					),
+				).filter((el) => el.offsetParent !== null);
+				if (focusables.length > 0) {
+					const idx = focusables.indexOf(document.activeElement as HTMLElement);
+					const step =
+						ev.key === "ArrowRight" || ev.key === "ArrowDown" ? 1 : -1;
+					const nextIdx =
+						idx === -1
+							? 0
+							: (idx + step + focusables.length) % focusables.length;
+					ev.preventDefault();
+					focusables[nextIdx].focus();
+					focusables[nextIdx].scrollIntoView({
+						block: "nearest",
+						inline: "nearest",
+						behavior: "smooth",
+					});
+				}
+			}
+		}
 	}
 
 	afterNavigate(() => {
@@ -375,6 +413,9 @@
 	});
 
 	onMount(() => {
+		if (store.couchMode && typeof document !== "undefined") {
+			document.documentElement.classList.add("couch-mode");
+		}
 		isMac =
 			typeof navigator !== "undefined" &&
 			/Mac|iPod|iPhone|iPad/.test(navigator.platform || navigator.userAgent);

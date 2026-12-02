@@ -393,4 +393,34 @@ export const pt: Record<TranslationKey, string> = {
 
 	"offline.queued": "Offline: alteração guardada para sincronizar",
 	"offline.synced": "Sincronizadas {count} alterações offline!",
+
+	"binge.title": "Calculadora de Maratona",
+	"binge.remaining": "{eps} episódios por ver (~{hours}h)",
+	"binge.per_day": "ep/dia",
+	"binge.finish_by": "Terminas a {date} ({days}d)",
+	"binge.all_done": "Todos os episódios já foram vistos!",
+
+	"person.filmography_progress": "Viste {watched} de {total} títulos ({pct}%)",
+
+	"profile.sagas_almost": "Sagas Quase Completas",
+	"profile.sagas_left": "Falta(m) {left}",
+
+	"health.btn": "Saúde da Biblioteca & Auto-Pausa",
+	"health.title": "Manutenção da Biblioteca",
+	"health.desc": "Deteta séries inativas, capas em falta ou duplicados.",
+	"health.stale": "A Ver sem atividade (>6 meses): {count}",
+	"health.missing_posters": "Itens sem capa: {count}",
+	"health.duplicates": "Entradas duplicadas: {count}",
+	"health.auto_pause_btn": "Pausar Inativas ({count})",
+	"health.auto_paused_done": "{count} séries inativas movidas para Em Pausa!",
+	"health.clean": "A tua biblioteca está impecável!",
+
+	"nav.family_mode": "Modo Família",
+	"calendar.hide_spoilers": "Ocultar Spoilers",
+	"couch.mode_on": "Modo TV / Comando",
+	"discover.seasonal_all": "Todos",
+	"discover.seasonal_horror": "Terror / Halloween",
+	"discover.seasonal_classics": "Clássicos (<1990)",
+	"discover.seasonal_short_anim": "Animação",
+	"discover.seasonal_scifi": "Sci-Fi & Espaço",
 };
