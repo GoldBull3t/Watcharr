@@ -55,7 +55,7 @@
 	import ExternalRatingsBar from "@/lib/content/ExternalRatingsBar.svelte";
 	import MediaDetailSkeleton from "@/lib/content/MediaDetailSkeleton.svelte";
 	import StickyQuickBar from "@/lib/content/StickyQuickBar.svelte";
-	import { t } from "@/lib/i18n";
+	import { i18n, t } from "@/lib/i18n";
 	import { untrack } from "svelte";
 
 	let { data } = $props();
@@ -100,7 +100,7 @@
 		const diffMs = airDate.getTime() - now.getTime();
 		const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
 
-		const epLabel = `T${show.nextEpisode.seasonNumber}E${show.nextEpisode.episodeNumber}`;
+		const epLabel = `${i18n.currentLocale === "pt" ? "T" : "S"}${show.nextEpisode.seasonNumber}E${show.nextEpisode.episodeNumber}`;
 
 		if (diffDays < 0) return undefined;
 		if (diffDays === 0) {
@@ -112,10 +112,13 @@
 		if (diffDays <= 30) {
 			return t("content.airs_in_days", { days: diffDays, ep: epLabel });
 		}
-		const dateStr = airDate.toLocaleDateString(undefined, {
-			day: "numeric",
-			month: "short",
-		});
+		const dateStr = airDate.toLocaleDateString(
+			i18n.currentLocale === "pt" ? "pt-PT" : "en-US",
+			{
+				day: "numeric",
+				month: "short",
+			},
+		);
 		return t("content.airs_on_date", { date: dateStr, ep: epLabel });
 	});
 
