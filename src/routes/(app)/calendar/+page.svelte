@@ -278,7 +278,7 @@
 			return {
 				start: formatLocalDate(startDate),
 				end: formatLocalDate(endDate),
-				title: `${titleStart} â€“ ${titleEnd}`,
+				title: `${titleStart} – ${titleEnd}`,
 			};
 		} else {
 			// Agenda: 30 days ahead from currentDate
@@ -929,9 +929,9 @@
 								{#if item.ev.episodeNumber}
 									S{item.ev.seasonNumber}E{item.ev.episodeNumber}
 									{#if item.ev.episodeName && !masked}
-										Â· {item.ev.episodeName}
+										· {item.ev.episodeName}
 									{:else if masked}
-										Â· {t("calendar.spoiler_hidden")}
+										· {t("calendar.spoiler_hidden")}
 									{/if}
 								{:else}
 									{item.ev.mediaType === "tv"
@@ -1115,7 +1115,7 @@
 													<div class="week-tags-row">
 														{#if ev.episodeNumber}
 															<span class="ep-tag">
-																S{ev.seasonNumber}Â·E{ev.episodeNumber}
+																S{ev.seasonNumber}·E{ev.episodeNumber}
 															</span>
 														{:else}
 															<span class="movie-tag"
@@ -1177,17 +1177,17 @@
 				{#if wallGroups.length === 0}
 					<div class="empty-state">
 						<Icon i="film" wh={48} />
-						<h3>Nenhuma estreia encontrada neste mÃªs</h3>
+						<h3>Nenhuma estreia encontrada neste mês</h3>
 						<p>
-							NÃ£o foram encontrados lanÃ§amentos de filmes ou episÃ³dios para este
-							perÃ­odo.
+							Não foram encontrados lançamentos de filmes ou episódios para este
+							período.
 						</p>
 						{#if scopeFilter === "library"}
 							<button
 								class="pill-btn primary"
 								onclick={() => (scopeFilter = "all")}
 							>
-								Ver Todos os LanÃ§amentos TMDB
+								Ver Todos os Lançamentos TMDB
 							</button>
 						{/if}
 					</div>
@@ -1218,7 +1218,7 @@
 									</div>
 									<span class="day-count-tag">
 										{group.events.length}
-										{group.events.length === 1 ? "tÃ­tulo" : "tÃ­tulos"}
+										{group.events.length === 1 ? "título" : "títulos"}
 									</span>
 								</header>
 
@@ -1269,7 +1269,7 @@
 														</span>
 													{:else if ev.episodeNumber}
 														<span class="ep-code-badge">
-															S{ev.seasonNumber} â€¢ E{ev.episodeNumber}
+															S{ev.seasonNumber} • E{ev.episodeNumber}
 														</span>
 													{/if}
 												</div>
@@ -1383,7 +1383,7 @@
 															<div class="agenda-badges">
 																{#if ev.episodeNumber}
 																	<span class="badge ep">
-																		S{ev.seasonNumber} Â· E{ev.episodeNumber}
+																		S{ev.seasonNumber} · E{ev.episodeNumber}
 																	</span>
 																{:else}
 																	<span class="badge movie"

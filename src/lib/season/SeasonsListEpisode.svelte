@@ -161,7 +161,7 @@
 					class="rating-badge"
 					title={`TMDB Rating: ${ep.vote_average} out of 10 (${ep.vote_count} votes)`}
 				>
-					â˜… {Math.round(ep.vote_average * 10) / 10}
+					★ {Math.round(ep.vote_average * 10) / 10}
 				</span>
 			{/if}
 		</div>
@@ -184,20 +184,20 @@
 			{#if isExpanded}
 				<div class="ep-expanded-details">
 					<span class="detail-pill">
-						<strong>CÃ³digo:</strong>
+						<strong>Código:</strong>
 						S{String(ep.season_number).padStart(2, "0")}E{String(
 							ep.episode_number,
 						).padStart(2, "0")}
 					</span>
 					{#if airDate}
 						<span class="detail-pill">
-							<strong>ExibiÃ§Ã£o:</strong>
+							<strong>Exibição:</strong>
 							{airDate.toLocaleDateString()}
 						</span>
 					{/if}
 					{#if ep.vote_count > 0}
 						<span class="detail-pill">
-							<strong>AvaliaÃ§Ãµes TMDB:</strong>
+							<strong>Avaliações TMDB:</strong>
 							{Math.round(ep.vote_average * 10) / 10}/10 ({ep.vote_count} votos)
 						</span>
 					{/if}
@@ -208,7 +208,7 @@
 							target="_blank"
 							rel="noreferrer noopener external"
 						>
-							Ver ficha completa & elenco no TMDB â†—
+							Ver ficha completa & elenco no TMDB ↗
 						</a>
 					{/if}
 				</div>

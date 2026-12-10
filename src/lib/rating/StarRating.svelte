@@ -417,7 +417,7 @@ shownPerc: {shownPerc}<br /> -->
 			tabindex="-1"
 		>
 			{#each stars as _ (_)}
-				<button class="plain" tabindex="-1">â˜…</button>
+				<button class="plain" tabindex="-1">★</button>
 			{/each}
 		</div>
 		<!-- Overlays on stars above to show them as highlighted. -->
@@ -427,7 +427,7 @@ shownPerc: {shownPerc}<br /> -->
 			tabindex="-1"
 		>
 			{#each stars as _ (_)}
-				<button class="plain lit" tabindex="-1">â˜…</button>
+				<button class="plain lit" tabindex="-1">★</button>
 			{/each}
 		</div>
 		<!-- Hidden stars, just to keep correct layout since the two above are abolute. -->
@@ -436,7 +436,7 @@ shownPerc: {shownPerc}<br /> -->
 				<button
 					class="plain"
 					style="opacity: 0; pointer-events: none;"
-					tabindex="-1">â˜…</button
+					tabindex="-1">★</button
 				>
 			{/each}
 		</div>

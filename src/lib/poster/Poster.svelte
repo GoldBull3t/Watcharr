@@ -552,7 +552,7 @@
 				triggerHaptic();
 				executeStatusClick("FINISHED");
 				notify({
-					text: `âœ“ ${media.name}: ${t("watched.finished") || "Marked as Finished"}`,
+					text: `✓ ${media.name}: ${t("watched.finished") || "Marked as Finished"}`,
 					type: "success",
 					time: 2500,
 				});
@@ -560,7 +560,7 @@
 				triggerHaptic();
 				executeStatusClick("PLANNED");
 				notify({
-					text: `ðŸ”– ${media.name}: ${t("watched.planned") || "Added to Planned"}`,
+					text: `🔖 ${media.name}: ${t("watched.planned") || "Added to Planned"}`,
 					type: "success",
 					time: 2500,
 				});
@@ -656,7 +656,7 @@
 			>
 				{#if swipeAction === "FINISHED"}
 					<Icon i="check" wh={22} />
-					<span>{t("status.finished") || "ConcluÃ­do"}</span>
+					<span>{t("status.finished") || "Concluído"}</span>
 				{:else}
 					<Icon i="clock" wh={22} />
 					<span>{t("status.planned") || "Planeado"}</span>
@@ -777,7 +777,7 @@
 					{:else if media.status === "Canceled" || media.cancellation?.status === "canceled"}
 						<span
 							class="canceled-tag"
-							title="SÃ©rie cancelada pela emissora/produtores">Cancelada</span
+							title="Série cancelada pela emissora/produtores">Cancelada</span
 						>
 					{/if}
 				</h2>
@@ -785,7 +785,7 @@
 					<div
 						class="card-canceled-alert cliffhanger-alert"
 						title={media.cancellation?.description ||
-							"SÃ©rie cancelada sem desfecho"}
+							"Série cancelada sem desfecho"}
 					>
 						<Icon i="close-circle" wh={12} />
 						<span>Cancelada sem desfecho</span>
@@ -802,10 +802,10 @@
 				{:else if media.status === "Canceled" || media.cancellation?.status === "canceled"}
 					<div
 						class="card-canceled-alert"
-						title="SÃ©rie marcada como cancelada pela emissora ou produtores"
+						title="Série marcada como cancelada pela emissora ou produtores"
 					>
 						<Icon i="close-circle" wh={12} />
-						<span>Cancelada pela produÃ§Ã£o</span>
+						<span>Cancelada pela produção</span>
 					</div>
 				{/if}
 				{#if publicRating}
@@ -849,18 +849,18 @@
 									class:caught-up={seasonProgress.isCaughtUp}
 								>
 									{#if seasonProgress.isCaughtUp}
-										âœ¨ Em dia (T{seasonProgress.nextUpSeason}
+										✨ Em dia (T{seasonProgress.nextUpSeason}
 										{t("status.planned") || "Planeada"})
 									{:else if seasonProgress.nextUpStatus === "PLANNED"}
-										â³ T{seasonProgress.nextUpSeason}
+										⏳ T{seasonProgress.nextUpSeason}
 										{t("status.planned") || "Planeada"}
 									{:else if seasonProgress.nextUpStatus === "WATCHING"}
-										â–¶ {t("status.watching") || "A ver"} T{seasonProgress.nextUpSeason}
+										▶ {t("status.watching") || "A ver"} T{seasonProgress.nextUpSeason}
 									{/if}
 								</span>
 							{:else if seasonProgress.progressionState === "FULLY_FINISHED"}
 								<span class="tracker-next caught-up">
-									âœ” {t("status.finished") || "Completa"}
+									✔ {t("status.finished") || "Completa"}
 								</span>
 							{/if}
 						</div>
@@ -875,7 +875,7 @@
 									}}
 									title={`Temporada ${s.number}: ${
 										s.status === "FINISHED"
-											? (t("status.finished") || "ConcluÃ­da") +
+											? (t("status.finished") || "Concluída") +
 												" (clica para reiniciar)"
 											: s.status === "PLANNED"
 												? (t("status.planned") || "Planeada") +
@@ -883,7 +883,7 @@
 												: s.status === "WATCHING"
 													? (t("status.watching") || "A ver") +
 														" (clica para Concluir)"
-													: (t("status.unwatched") || "NÃ£o iniciada") +
+													: (t("status.unwatched") || "Não iniciada") +
 														" (clica para Planear)"
 									}`}
 								>
@@ -893,9 +893,9 @@
 									{:else if s.status === "WATCHING"}
 										<Icon i="play" wh={9} />
 									{:else if s.status === "PLANNED"}
-										<span class="pill-status-dot planned">â³</span>
+										<span class="pill-status-dot planned">⏳</span>
 									{:else}
-										<span class="pill-status-dot empty">Â·</span>
+										<span class="pill-status-dot empty">·</span>
 									{/if}
 								</button>
 							{/each}

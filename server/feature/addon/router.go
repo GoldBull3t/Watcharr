@@ -42,7 +42,7 @@ func (r *Router) AddonAuthMiddleware() gin.HandlerFunc {
 
 		if token == "" {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, router.ErrorResponse{
-				Error: "Token do Addon nÃ£o fornecido.",
+				Error: "Token do Addon não fornecido.",
 			})
 			return
 		}
@@ -50,7 +50,7 @@ func (r *Router) AddonAuthMiddleware() gin.HandlerFunc {
 		userId, err := r.s.Authenticate(token)
 		if err != nil {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, router.ErrorResponse{
-				Error: "Token de autenticaÃ§Ã£o do Addon invÃ¡lido ou expirado.",
+				Error: "Token de autenticação do Addon inválido ou expirado.",
 			})
 			return
 		}
@@ -176,7 +176,7 @@ func (r *Router) GetMeta(c *gin.Context) {
 	resp, err := r.s.GetMeta(userId, mediaType, id)
 	if err != nil {
 		c.JSON(http.StatusNotFound, router.ErrorResponse{
-			Error: fmt.Sprintf("Metadados nÃ£o encontrados: %s", err.Error()),
+			Error: fmt.Sprintf("Metadados não encontrados: %s", err.Error()),
 		})
 		return
 	}
@@ -188,7 +188,7 @@ func (r *Router) HandleScrobble(c *gin.Context) {
 	userId := c.MustGet("userId").(uint)
 	var payload ScrobblePayload
 	if err := c.ShouldBindJSON(&payload); err != nil {
-		c.JSON(http.StatusBadRequest, router.ErrorResponse{Error: "Payload de scrobble invÃ¡lido."})
+		c.JSON(http.StatusBadRequest, router.ErrorResponse{Error: "Payload de scrobble inválido."})
 		return
 	}
 
