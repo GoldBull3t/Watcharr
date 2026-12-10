@@ -11,9 +11,8 @@ This fork stays compatible with upstream Watcharr while adding a built-in **Stre
 
 ## Screenshots
 
-<img width="1913" height="913" alt="Watcharr Dashboard" src="https://github.com/user-attachments/assets/c7c07bae-be86-4054-a999-4968ea22a9cd" />
-<img width="1906" height="914" alt="Watcharr Details & Sagas" src="https://github.com/user-attachments/assets/b1927bdc-5285-4e03-aa63-fd7930a2c9d7" />
-<img width="1912" height="916" alt="Watcharr Media Table & Grid" src="https://github.com/user-attachments/assets/d43ad80e-6024-42cd-ad5b-9d87507bbe54" />
+<img width="1913" height="913" alt="Watcharr Dashboard" src="<img width="1914" height="913" alt="image" src="https://github.com/user-attachments/assets/0eb316d7-91c0-40fb-8da7-6598ca5010f0" />
+<img width="1906" height="914" alt="Watcharr Details & Sagas" src="<img width="1882" height="908" alt="image" src="https://github.com/user-attachments/assets/6510211c-c516-4c67-b56b-135225a76114" />
 
 ---
 
