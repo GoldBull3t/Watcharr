@@ -230,7 +230,9 @@
 						href={resolve(
 							`/search?query=${encodeURIComponent(ext.animationStudio)}`,
 						)}
-						title={`Pesquisar títulos de ${ext.animationStudio}`}
+						title={i18n.currentLocale === "pt"
+							? `Pesquisar títulos de ${ext.animationStudio}`
+							: `Search titles by ${ext.animationStudio}`}
 					>
 						<span class="chip-key">{t("content.studio")}</span>
 						<span>{ext.animationStudio}</span>
@@ -258,7 +260,9 @@
 							href={resolve(
 								`/search?query=${encodeURIComponent(dev)}&type=game`,
 							)}
-							title={`Ver mais jogos de ${dev}`}
+							title={i18n.currentLocale === "pt"
+								? `Ver mais jogos de ${dev}`
+								: `More games by ${dev}`}
 						>
 							<span class="chip-key">Dev</span>
 							<span>{dev}</span>
@@ -273,7 +277,9 @@
 							href={resolve(
 								`/search?query=${encodeURIComponent(pub)}&type=game`,
 							)}
-							title={`Ver mais jogos publicados por ${pub}`}
+							title={i18n.currentLocale === "pt"
+								? `Ver mais jogos publicados por ${pub}`
+								: `More games published by ${pub}`}
 						>
 							<span class="chip-key">Pub</span>
 							<span>{pub}</span>

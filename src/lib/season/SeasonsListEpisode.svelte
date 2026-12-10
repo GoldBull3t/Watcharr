@@ -149,7 +149,7 @@
 					{#if airDate}
 						<RelativeDateBadge
 							date={airDate}
-							prefix={isUnaired ? "Estreia" : undefined}
+							prefix={isUnaired ? t("content.airs_prefix") : undefined}
 							size="sm"
 						/>
 					{/if}

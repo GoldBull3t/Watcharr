@@ -501,6 +501,18 @@ export const en = {
 	"guard.cliffhanger_default": "Warning: Canceled on a Cliffhanger",
 	"content.studio": "Studio",
 	"content.source_material": "Source",
+	"content.airs_prefix": "Airs",
+	"episode.caught_up_title": "All caught up!",
+	"episode.caught_up_desc": "You have finished all available episodes for this series.",
+	"episode.next_up": "Next Up To Watch",
+	"episode.saving": "Saving...",
+	"episode.mark_watched": "Mark as Watched",
+	"episode.mark_watched_anyway": "Mark as Watched Anyway",
+	"episode.unaired": "Unaired episode",
+	"episode.airs_today": "Airs today",
+	"episode.airs_tomorrow": "Airs tomorrow",
+	"episode.airs_in_days": "Airs in {days} days",
+	"episode.airs_on": "Airs on {date}",
 } as const;
 
 export type TranslationKey = keyof typeof en;

@@ -5,6 +5,7 @@ import {
 	type TokenClaims,
 	type WatchedStatus,
 } from "@/types";
+import { i18n } from "@/lib/i18n";
 
 export const watchedStatuses: {
 	[key in WatchedStatus]: Icon;
@@ -255,10 +256,12 @@ export interface RelativeDateInfo {
 export function getRelativeDateInfo(
 	d: Date | string | number | undefined | null,
 ): RelativeDateInfo {
+	const isPt = i18n.currentLocale === "pt";
+	const unknownLabel = isPt ? "Data desconhecida" : "Unknown date";
 	if (!d) {
 		return {
 			urgency: "unknown",
-			label: "Data desconhecida",
+			label: unknownLabel,
 			daysDiff: 0,
 			formattedDate: "",
 			isFuture: false,
@@ -271,7 +274,7 @@ export function getRelativeDateInfo(
 	if (isNaN(date.getTime())) {
 		return {
 			urgency: "unknown",
-			label: "Data desconhecida",
+			label: unknownLabel,
 			daysDiff: 0,
 			formattedDate: "",
 			isFuture: false,
@@ -297,7 +300,7 @@ export function getRelativeDateInfo(
 		(targetMidnight.getTime() - nowMidnight.getTime()) / msPerDay,
 	);
 
-	const formattedDate = date.toLocaleDateString(undefined, {
+	const formattedDate = date.toLocaleDateString(isPt ? "pt-PT" : "en-US", {
 		day: "numeric",
 		month: "short",
 		year: date.getFullYear() !== now.getFullYear() ? "numeric" : undefined,
@@ -306,7 +309,7 @@ export function getRelativeDateInfo(
 	if (daysDiff === 0) {
 		return {
 			urgency: "today",
-			label: "Hoje",
+			label: isPt ? "Hoje" : "Today",
 			daysDiff,
 			formattedDate,
 			isFuture: false,
@@ -318,7 +321,7 @@ export function getRelativeDateInfo(
 	if (daysDiff === 1) {
 		return {
 			urgency: "tomorrow",
-			label: "Amanhã",
+			label: isPt ? "Amanhã" : "Tomorrow",
 			daysDiff,
 			formattedDate,
 			isFuture: true,
@@ -330,7 +333,7 @@ export function getRelativeDateInfo(
 	if (daysDiff === -1) {
 		return {
 			urgency: "yesterday",
-			label: "Ontem",
+			label: isPt ? "Ontem" : "Yesterday",
 			daysDiff,
 			formattedDate,
 			isFuture: false,
@@ -342,7 +345,7 @@ export function getRelativeDateInfo(
 	if (daysDiff > 1 && daysDiff <= 7) {
 		return {
 			urgency: "this-week",
-			label: `Em ${daysDiff} dias`,
+			label: isPt ? `Em ${daysDiff} dias` : `In ${daysDiff} days`,
 			daysDiff,
 			formattedDate,
 			isFuture: true,
@@ -355,7 +358,9 @@ export function getRelativeDateInfo(
 		const weeks = Math.round(daysDiff / 7);
 		return {
 			urgency: "upcoming",
-			label: `Em ${weeks} ${weeks === 1 ? "semana" : "semanas"}`,
+			label: isPt
+				? `Em ${weeks} ${weeks === 1 ? "semana" : "semanas"}`
+				: `In ${weeks} ${weeks === 1 ? "week" : "weeks"}`,
 			daysDiff,
 			formattedDate,
 			isFuture: true,
@@ -377,9 +382,10 @@ export function getRelativeDateInfo(
 	}
 
 	if (daysDiff < -1 && daysDiff >= -7) {
+		const absDays = Math.abs(daysDiff);
 		return {
 			urgency: "past",
-			label: `Há ${Math.abs(daysDiff)} dias`,
+			label: isPt ? `Há ${absDays} dias` : `${absDays} days ago`,
 			daysDiff,
 			formattedDate,
 			isFuture: false,

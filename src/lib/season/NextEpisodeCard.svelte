@@ -11,6 +11,7 @@
 	import { toRelativeDate } from "@/lib/util/helpers";
 	import Spinner from "@/lib/Spinner.svelte";
 	import RelativeDateBadge from "@/lib/content/RelativeDateBadge.svelte";
+	import { i18n, t } from "@/lib/i18n";
 
 	interface Props {
 		tvId: number;
@@ -149,10 +150,14 @@
 		const diffMs = airDate.getTime() - now.getTime();
 		const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
 
-		if (diffDays <= 0) return "Estreia hoje";
-		if (diffDays === 1) return "Estreia amanhã";
-		if (diffDays <= 60) return `Estreia em ${diffDays} dias`;
-		return `Estreia a ${airDate.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`;
+		if (diffDays <= 0) return t("episode.airs_today");
+		if (diffDays === 1) return t("episode.airs_tomorrow");
+		if (diffDays <= 60) return t("episode.airs_in_days", { days: diffDays });
+		const dateStr = airDate.toLocaleDateString(
+			i18n.currentLocale === "pt" ? "pt-PT" : "en-US",
+			{ day: "numeric", month: "short", year: "numeric" },
+		);
+		return t("episode.airs_on", { date: dateStr });
 	});
 
 	async function markAsWatched() {
@@ -179,8 +184,8 @@
 		<div class="caught-up-content">
 			<span class="caught-up-icon">🎉</span>
 			<div>
-				<strong>All caught up!</strong>
-				<p>You have finished all available episodes for this series.</p>
+				<strong>{t("episode.caught_up_title")}</strong>
+				<p>{t("episode.caught_up_desc")}</p>
 			</div>
 		</div>
 	</div>
@@ -189,7 +194,7 @@
 		<div class="card-header">
 			<div class="header-tag">
 				<span class="pulsing-dot"></span>
-				<span class="tag-title">Next Up To Watch</span>
+				<span class="tag-title">{t("episode.next_up")}</span>
 			</div>
 			<span class="season-badge">
 				S{targetNext.seasonNumber} · E{targetNext.episodeNumber}
@@ -240,7 +245,7 @@
 						{#if airDate}
 							<RelativeDateBadge
 								date={airDate}
-								prefix={isUnaired ? "Estreia" : undefined}
+								prefix={isUnaired ? t("content.airs_prefix") : undefined}
 								size="sm"
 							/>
 						{/if}
@@ -262,13 +267,13 @@
 							>
 								{#if markingWatched}
 									<Spinner />
-									Saving...
+									{t("episode.saving")}
 								{:else}
 									<Icon i="check" wh={16} />
 									{#if isUnaired}
-										Mark as Watched Anyway
+										{t("episode.mark_watched_anyway")}
 									{:else}
-										Mark as Watched
+										{t("episode.mark_watched")}
 									{/if}
 								{/if}
 							</button>
@@ -276,7 +281,7 @@
 						{#if isUnaired}
 							<span class="unaired-pill">
 								<Icon i="calendar" wh={13} />
-								<span>{unairedCountdown || "Episódio por estrear"}</span>
+								<span>{unairedCountdown || t("episode.unaired")}</span>
 							</span>
 						{/if}
 					</div>
