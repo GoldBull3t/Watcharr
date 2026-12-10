@@ -3,7 +3,7 @@
 	import tooltip from "../actions/tooltip";
 	import { req } from "../util/api";
 	import { notify } from "../util/notify";
-	import { i18n } from "@/lib/i18n";
+	import { i18n, t } from "@/lib/i18n";
 	import type { CancellationInfo, CancellationStatus } from "@/types";
 
 	interface Props {
@@ -194,12 +194,12 @@
 				class="override-trigger"
 				onclick={() => (overrideOpen = !overrideOpen)}
 				use:tooltip={{
-					text: "Classify ending manually",
+					text: t("guard.classify_tooltip"),
 					pos: "top",
 				}}
 			>
 				<Icon i="pencil" wh={11} />
-				<span>Classify</span>
+				<span>{t("guard.classify")}</span>
 			</button>
 		{/if}
 	</div>
@@ -207,7 +207,7 @@
 	{#if overrideOpen}
 		<div class="override-popover">
 			<div class="popover-header">
-				<span>Ending Classification:</span>
+				<span>{t("guard.classification_header")}</span>
 				<button class="close-btn" onclick={() => (overrideOpen = false)}>
 					<Icon i="close" wh={13} />
 				</button>
@@ -218,32 +218,32 @@
 					onclick={() => setEndingType("conclusive")}
 				>
 					<Icon i="check" wh={13} />
-					<span>Story Concluded (Conclusive)</span>
+					<span>{t("guard.conclusive")}</span>
 				</button>
 				<button
 					class:active={activeStatus === "cliffhanger"}
 					onclick={() => setEndingType("cliffhanger")}
 				>
 					<Icon i="close-circle" wh={13} />
-					<span>Canceled on Cliffhanger</span>
+					<span>{t("guard.cliffhanger")}</span>
 				</button>
 				<button
 					class:active={activeStatus === "canceled"}
 					onclick={() => setEndingType("canceled")}
 				>
 					<Icon i="close-circle" wh={13} />
-					<span>Cancelada pela Produção</span>
+					<span>{t("guard.canceled")}</span>
 				</button>
 				<button
 					class:active={activeStatus === "hiatus"}
 					onclick={() => setEndingType("hiatus")}
 				>
 					<Icon i="clock" wh={13} />
-					<span>Hiato Prolongado (+2 anos)</span>
+					<span>{t("guard.hiatus")}</span>
 				</button>
 				<button onclick={() => setEndingType("unknown")}>
 					<Icon i="refresh" wh={13} />
-					<span>Automático (Heurística TMDB)</span>
+					<span>{t("guard.auto")}</span>
 				</button>
 			</div>
 		</div>
@@ -256,8 +256,7 @@
 			</div>
 			<div class="banner-text">
 				<strong class="banner-title">
-					{cancellation?.warning ||
-						"Atenção: Cancelada com Gancho Aberto (Cliffhanger)"}
+					{cancellation?.warning || t("guard.cliffhanger_default")}
 				</strong>
 				{#if cancellation?.description}
 					<p class="banner-subtext">{cancellation.description}</p>

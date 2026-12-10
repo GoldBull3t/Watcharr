@@ -3,6 +3,7 @@
 	import type { DropDownItem, TMDBRegions } from "@/types";
 	import Error from "./Error.svelte";
 	import { req } from "./util/api";
+	import { t } from "@/lib/i18n";
 
 	interface Props {
 		selectedCountry?: string;
@@ -32,10 +33,10 @@
 </script>
 
 {#await countriesPromise}
-	<DropDown placeholder="Select a country" options={[]} disabled={true} />
+	<DropDown placeholder={t("common.select_country")} options={[]} disabled={true} />
 {:then mappedCountries}
 	<DropDown
-		placeholder="Select a country"
+		placeholder={t("common.select_country")}
 		bind:active={selectedCountry}
 		options={mappedCountries}
 		onChange={() => {

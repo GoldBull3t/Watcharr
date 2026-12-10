@@ -4,6 +4,7 @@
 	import { RatingSystem } from "@/types";
 	import Icon from "../Icon.svelte";
 	import { toShowableRating, toWhichThumb } from "../rating/helpers";
+	import { t } from "@/lib/i18n";
 
 	interface Props {
 		rating?: number | undefined;
@@ -37,18 +38,18 @@
 	let openUpward = $state(false);
 	let alignRight = $state(false);
 
-	const ratingDesc = [
-		"Appalling",
-		"Horrible",
-		"Very Bad",
-		"Bad",
-		"Average",
-		"Fine",
-		"Good",
-		"Very Good",
-		"Great",
-		"Masterpiece",
-	];
+	let ratingDesc = $derived([
+		t("rating.desc_0"),
+		t("rating.desc_1"),
+		t("rating.desc_2"),
+		t("rating.desc_3"),
+		t("rating.desc_4"),
+		t("rating.desc_5"),
+		t("rating.desc_6"),
+		t("rating.desc_7"),
+		t("rating.desc_8"),
+		t("rating.desc_9"),
+	]);
 
 	function toggleMenu(ev: MouseEvent) {
 		ev.stopPropagation();
@@ -376,7 +377,7 @@
 				<header class="rating-header">
 					<div class="score-tag">
 						<span class="star-badge-icon">★</span>
-						<span class="score-num">{displayScoreStr || "Rate"}</span>
+						<span class="score-num">{displayScoreStr || t("rating.rate")}</span>
 					</div>
 					<span class="mood-label">{moodLabel}</span>
 				</header>

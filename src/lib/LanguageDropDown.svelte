@@ -3,6 +3,7 @@
 	import type { DropDownItem } from "@/types";
 	import Error from "./Error.svelte";
 	import { req } from "./util/api";
+	import { t } from "@/lib/i18n";
 
 	interface Props {
 		selectedLanguage?: string;
@@ -42,10 +43,10 @@
 </script>
 
 {#await languagesPromise}
-	<DropDown placeholder="Select a language" options={[]} disabled={true} />
+	<DropDown placeholder={t("common.select_language")} options={[]} disabled={true} />
 {:then mappedLanguages}
 	<DropDown
-		placeholder="Select a language"
+		placeholder={t("common.select_language")}
 		bind:active={selectedLanguage}
 		options={mappedLanguages}
 		onChange={() => {

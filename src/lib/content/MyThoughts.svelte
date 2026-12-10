@@ -2,6 +2,7 @@
 	import Modal from "../Modal.svelte";
 	import Icon from "../Icon.svelte";
 	import { notify } from "../util/notify";
+	import { t } from "@/lib/i18n";
 
 	interface Props {
 		contentTitle?: string;
@@ -14,7 +15,7 @@
 	let modalOpen = $state(false);
 	let textarea: HTMLTextAreaElement | undefined = $state();
 	let thoughtsToDisplay = $derived(
-		thoughts ? thoughts : `Set thoughts on ${contentTitle}`,
+		thoughts ? thoughts : t("thoughts.placeholder", { title: contentTitle }),
 	);
 
 	function resizeTextarea() {
@@ -45,8 +46,8 @@
 
 {#if modalOpen}
 	<Modal
-		title="Your Thoughts"
-		desc="View or modify your thoughts on {contentTitle}"
+		title={t("thoughts.modal_title")}
+		desc={t("thoughts.modal_desc", { title: contentTitle })}
 		onClose={async () => {
 			if (!textarea) {
 				notify({
@@ -63,7 +64,7 @@
 		<textarea
 			name="Thoughts"
 			rows="3"
-			placeholder={`My thoughts on ${contentTitle}`}
+			placeholder={t("thoughts.input_placeholder", { title: contentTitle })}
 			value={thoughts}
 			bind:this={textarea}
 			oninput={resizeTextarea}></textarea>

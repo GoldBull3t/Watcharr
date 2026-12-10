@@ -3,6 +3,7 @@
 	import { RatingStep, RatingSystem } from "@/types";
 	import { onMount } from "svelte";
 	import { isTouch } from "../util/helpers";
+	import { t } from "@/lib/i18n";
 
 	interface Props {
 		rating: number | undefined;
@@ -84,18 +85,18 @@
 	 */
 	let scrollLocAtStart = 0;
 
-	const ratingDesc = [
-		"Appalling",
-		"Horrible",
-		"Very Bad",
-		"Bad",
-		"Average",
-		"Fine",
-		"Good",
-		"Very Good",
-		"Great",
-		"Masterpiece",
-	];
+	let ratingDesc = $derived([
+		t("rating.desc_0"),
+		t("rating.desc_1"),
+		t("rating.desc_2"),
+		t("rating.desc_3"),
+		t("rating.desc_4"),
+		t("rating.desc_5"),
+		t("rating.desc_6"),
+		t("rating.desc_7"),
+		t("rating.desc_8"),
+		t("rating.desc_9"),
+	]);
 
 	async function saveSelectedRating() {
 		if (!shownPerc) {

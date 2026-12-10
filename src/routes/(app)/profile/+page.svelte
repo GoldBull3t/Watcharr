@@ -346,7 +346,7 @@
 				<textarea
 					rows="2"
 					class="bio-input"
-					placeholder="Add a short bio about yourself..."
+					placeholder={t("profile.bio_placeholder")}
 					onblur={updateBio}
 					value={user?.bio}></textarea>
 			</div>

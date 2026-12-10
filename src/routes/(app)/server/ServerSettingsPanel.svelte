@@ -608,8 +608,10 @@
 				{:else if activeSection === "services"}
 					<h3>{isPt ? "Servidores de Média" : "Media Servers"}</h3>
 					<Setting
-						title="{jellyfinOrEmby} Host"
-						desc="Point to your {jellyfinOrEmby} server to enable related features. Don't change server after already using another."
+						title={isPt ? `Servidor ${jellyfinOrEmby}` : `${jellyfinOrEmby} Host`}
+						desc={isPt
+							? `Endereço do teu servidor ${jellyfinOrEmby} para ativar a integração.`
+							: `Point to your ${jellyfinOrEmby} server to enable related features. Don't change server after already using another.`}
 					>
 						<input
 							type="text"
@@ -632,8 +634,10 @@
 						/>
 					</Setting>
 					<Setting
-						title="{jellyfinOrEmby} Webhook"
-						desc="Do you want to enable {jellyfinOrEmby} Webhook support?"
+						title="Webhook {jellyfinOrEmby}"
+						desc={isPt
+							? `Ativar suporte a webhooks do ${jellyfinOrEmby}?`
+							: `Do you want to enable ${jellyfinOrEmby} Webhook support?`}
 						row
 						handbook="jellyfin-webhook-setup"
 					>
@@ -667,8 +671,10 @@
 						</Setting>
 					{/if}
 					<Setting
-						title="Use Emby"
-						desc="Enable native Emby mode with dedicated /api/emby/webhook endpoints and branding."
+						title={isPt ? "Usar Emby" : "Use Emby"}
+						desc={isPt
+							? "Ativa o modo nativo Emby com endpoints /api/emby/webhook dedicados."
+							: "Enable native Emby mode with dedicated /api/emby/webhook endpoints and branding."}
 						row
 					>
 						<Checkbox
@@ -684,8 +690,10 @@
 						/>
 					</Setting>
 					<Setting
-						title="Plex Host"
-						desc="Point to your Plex server to enable related features. Don't change server after already using another."
+						title={isPt ? "Servidor Plex" : "Plex Host"}
+						desc={isPt
+							? "Endereço do teu servidor Plex para ativar a integração."
+							: "Point to your Plex server to enable related features. Don't change server after already using another."}
 					>
 						<input
 							type="text"
@@ -723,7 +731,9 @@
 					<Setting title="Twitch">
 						<SettingButton
 							title="Twitch"
-							desc="Twitch application credentials for enabling game support (via IGDB)."
+							desc={isPt
+								? "Credenciais da app Twitch para ativar suporte a jogos (via IGDB)."
+								: "Twitch application credentials for enabling game support (via IGDB)."}
 							icon={serverConfig.TWITCH &&
 							Object.keys(serverConfig.TWITCH).length > 0
 								? "arrow"
@@ -750,7 +760,7 @@
 						{/if}
 						<SettingButton
 							title="Sonarr"
-							desc="Add a Sonarr server."
+							desc={isPt ? "Adicionar servidor Sonarr." : "Add a Sonarr server."}
 							icon="add"
 							onClick={() => {
 								let name = "Sonarr";
@@ -780,7 +790,7 @@
 						{/if}
 						<SettingButton
 							title="Radarr"
-							desc="Add a Radarr server."
+							desc={isPt ? "Adicionar servidor Radarr." : "Add a Radarr server."}
 							icon="add"
 							onClick={() => {
 								let name = "Radarr";
@@ -796,11 +806,13 @@
 
 					<Setting
 						title="Jellyseerr / Overseerr"
-						desc="Connect to Jellyseerr or Overseerr to handle media requests and check real-time availability."
+						desc={isPt
+							? "Liga ao Jellyseerr ou Overseerr para gerir pedidos e verificar disponibilidade."
+							: "Connect to Jellyseerr or Overseerr to handle media requests and check real-time availability."}
 					>
 						<div class="overseerr-stack">
 							<div class="overseerr-toggle-row">
-								<span>Enable Integration</span>
+								<span>{isPt ? "Ativar Integração" : "Enable Integration"}</span>
 								<Checkbox
 									name="OVERSEERR_ENABLED"
 									disabled={overseerrEnabledDisabled}
@@ -863,10 +875,18 @@
 										!serverConfig.OVERSEERR_KEY}
 									onclick={testOverseerrConnection}
 								>
-									{overseerrTesting ? "Testing..." : "Test Connection"}
+									{overseerrTesting
+										? isPt
+											? "A testar..."
+											: "Testing..."
+										: isPt
+											? "Testar Ligação"
+											: "Test Connection"}
 								</button>
 								{#if serverConfig.OVERSEERR_HOST && serverConfig.OVERSEERR_KEY}
-									<span class="configured-label">Configured</span>
+									<span class="configured-label"
+										>{isPt ? "Configurado" : "Configured"}</span
+									>
 								{/if}
 							</div>
 						</div>

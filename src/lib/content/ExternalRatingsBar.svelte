@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
-	import { t } from "@/lib/i18n";
+	import { i18n, t } from "@/lib/i18n";
 	import type { Media } from "@/types";
 
 	interface Props {
@@ -10,6 +10,22 @@
 	let { media }: Props = $props();
 
 	let ext = $derived(media.externalRatings);
+	const ptWeekdays: Record<string, string> = {
+		Monday: "Segunda-feira",
+		Tuesday: "Terça-feira",
+		Wednesday: "Quarta-feira",
+		Thursday: "Quinta-feira",
+		Friday: "Sexta-feira",
+		Saturday: "Sábado",
+		Sunday: "Domingo",
+	};
+	function localizeSchedule(sched: string): string {
+		if (i18n.currentLocale !== "pt") return sched;
+		return sched.replace(
+			/\b(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/g,
+			(d) => ptWeekdays[d] ?? d,
+		);
+	}
 	let imdbUrl = $derived(
 		media.ids?.imdb
 			? `https://www.imdb.com/title/${media.ids.imdb}/`
@@ -216,22 +232,22 @@
 						)}
 						title={`Pesquisar títulos de ${ext.animationStudio}`}
 					>
-						<span class="chip-key">Estúdio</span>
+						<span class="chip-key">{t("content.studio")}</span>
 						<span>{ext.animationStudio}</span>
 					</a>
 				{/if}
 
 				{#if ext?.sourceMaterial}
-					<span class="meta-chip source" title="Material de Origem">
-						<span class="chip-key">Origem</span>
+					<span class="meta-chip source" title={t("content.source_material")}>
+						<span class="chip-key">{t("content.source_material")}</span>
 						<span>{ext.sourceMaterial}</span>
 					</span>
 				{/if}
 
 				{#if ext?.networkSchedule}
-					<span class="meta-chip schedule" title="Horário de Transmissão">
+					<span class="meta-chip schedule" title={t("content.aired")}>
 						<span class="chip-key">{t("content.aired")}</span>
-						<span>{ext.networkSchedule}</span>
+						<span>{localizeSchedule(ext.networkSchedule)}</span>
 					</span>
 				{/if}
 
