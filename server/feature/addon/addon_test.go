@@ -11,6 +11,7 @@ import (
 	"github.com/glebarez/sqlite"
 	"github.com/sbondCo/Watcharr/config"
 	"github.com/sbondCo/Watcharr/database/entity"
+	"github.com/sbondCo/Watcharr/domain"
 	"github.com/sbondCo/Watcharr/media/tmdb"
 	"github.com/sbondCo/Watcharr/router"
 	"github.com/stretchr/testify/assert"
@@ -286,4 +287,128 @@ func TestRouterRoutesRegistration(t *testing.T) {
 	require.Len(t, custom.Catalogs, 2)
 	assert.Equal(t, "watcharr_up_next_series", custom.Catalogs[0].ID)
 	assert.Equal(t, "watcharr_hold_movies", custom.Catalogs[1].ID)
+}
+
+type fakeWatchedService struct {
+	db      *gorm.DB
+	updated []domain.WatchedUpdateRequest
+}
+
+func (f *fakeWatchedService) AddWatched(userId uint, ar domain.WatchedAddRequest, _ domain.WatchedAddExtraProps) (entity.Watched, error) {
+	ct := entity.MOVIE
+	if ar.ContentType == "tv" {
+		ct = entity.SHOW
+	}
+	c := entity.Content{TmdbID: ar.TMDBID, Type: ct, Title: "Added"}
+	_ = f.db.Create(&c).Error
+	w := entity.Watched{UserID: userId, ContentID: &c.ID, Status: ar.Status}
+	_ = f.db.Create(&w).Error
+	return w, nil
+}
+
+func (f *fakeWatchedService) UpdateWatched(userId uint, id uint, ar domain.WatchedUpdateRequest) (domain.WatchedUpdateResponse, error) {
+	f.updated = append(f.updated, ar)
+	_ = f.db.Model(&entity.Watched{}).Where("id = ? AND user_id = ?", id, userId).Update("status", ar.Status).Error
+	return domain.WatchedUpdateResponse{}, nil
+}
+
+func (f *fakeWatchedService) GetWatchedItemById(userId uint, id uint) (entity.Watched, error) {
+	var w entity.Watched
+	err := f.db.Where("id = ? AND user_id = ?", id, userId).First(&w).Error
+	return w, err
+}
+
+type fakeEpisodeService struct {
+	calls []domain.WatchedEpisodeSetRequest
+}
+
+func (f *fakeEpisodeService) SetWatchedEpisode(_ uint, ar domain.WatchedEpisodeSetRequest) (domain.WatchedEpisodeSetResponse, error) {
+	f.calls = append(f.calls, ar)
+	return domain.WatchedEpisodeSetResponse{}, nil
+}
+
+func TestHandleScrobbleImdbFallbackAndCompositeId(t *testing.T) {
+	db := setupAddonTestDB(t)
+
+	tmdbSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if strings.Contains(r.URL.Path, "/find/tt0944947") {
+			_, _ = w.Write([]byte(`{"tv_results":[{"id":1399,"name":"Game of Thrones"}]}`))
+			return
+		}
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	defer tmdbSrv.Close()
+
+	tmdbClient := tmdb.NewTMDB("test-key")
+	tmdbClient.SetClient(&http.Client{
+		Transport: rewriteHostTransport{base: tmdbSrv.URL, rt: tmdbSrv.Client().Transport},
+	})
+
+	// Show exists in DB by tmdb_id only (imdb_id empty), simulating existing library item
+	show := entity.Content{TmdbID: 1399, Type: entity.SHOW, Title: "Game of Thrones"}
+	require.NoError(t, db.Create(&show).Error)
+	watched := entity.Watched{UserID: 1, ContentID: &show.ID, Status: entity.PLANNED}
+	require.NoError(t, db.Create(&watched).Error)
+
+	fw := &fakeWatchedService{db: db}
+	fe := &fakeEpisodeService{}
+	s := &Service{db: db, tmdb: tmdbClient, watchedService: fw, episodeService: fe}
+
+	// Composite Stremio ID "tt0944947:1:2" with mediaType "show" and progress 90%
+	err := s.HandleScrobble(1, ScrobblePayload{
+		Event:     "stop",
+		MediaType: "show",
+		ImdbID:    "tt0944947:1:2",
+		Progress:  90.0,
+	})
+	require.NoError(t, err)
+	require.Len(t, fe.calls, 1)
+	assert.Equal(t, watched.ID, fe.calls[0].WatchedID)
+	assert.Equal(t, 1, fe.calls[0].SeasonNumber)
+	assert.Equal(t, 2, fe.calls[0].EpisodeNumber)
+	assert.Equal(t, entity.FINISHED, fe.calls[0].Status)
+}
+
+func TestHandleSimklScrobbleFlexIntAndStartEvent(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	db := setupAddonTestDB(t)
+
+	show := entity.Content{TmdbID: 1399, ImdbID: "tt0944947", Type: entity.SHOW, Title: "Game of Thrones"}
+	require.NoError(t, db.Create(&show).Error)
+	watched := entity.Watched{UserID: 1, ContentID: &show.ID, Status: entity.PLANNED}
+	require.NoError(t, db.Create(&watched).Error)
+
+	fw := &fakeWatchedService{db: db}
+	fe := &fakeEpisodeService{}
+	s := &Service{db: db, watchedService: fw, episodeService: fe}
+	r := &Router{s: s}
+
+	// /scrobble/start with string TMDB ID moves PLANNED -> WATCHING
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	c.Set("userId", uint(1))
+	body := `{"show":{"ids":{"tmdb":"1399","imdb":"tt0944947"}},"episode":{"season":1,"number":3},"progress":10}`
+	c.Request = httptest.NewRequest(http.MethodPost, "/addon/tok/scrobble/start", strings.NewReader(body))
+	c.Request.Header.Set("Content-Type", "application/json")
+	r.HandleSimklScrobble(c)
+
+	assert.Equal(t, http.StatusOK, w.Code)
+	require.Len(t, fw.updated, 1)
+	assert.Equal(t, entity.WATCHING, fw.updated[0].Status)
+	assert.Empty(t, fe.calls)
+
+	// /scrobble/stop with progress 95 marks episode finished
+	w2 := httptest.NewRecorder()
+	c2, _ := gin.CreateTestContext(w2)
+	c2.Set("userId", uint(1))
+	body2 := `{"show":{"ids":{"tmdb":"1399","imdb":"tt0944947"}},"episode":{"season":1,"number":3},"progress":95}`
+	c2.Request = httptest.NewRequest(http.MethodPost, "/addon/tok/scrobble/stop", strings.NewReader(body2))
+	c2.Request.Header.Set("Content-Type", "application/json")
+	r.HandleSimklScrobble(c2)
+
+	assert.Equal(t, http.StatusOK, w2.Code)
+	require.Len(t, fe.calls, 1)
+	assert.Equal(t, 1, fe.calls[0].SeasonNumber)
+	assert.Equal(t, 3, fe.calls[0].EpisodeNumber)
 }

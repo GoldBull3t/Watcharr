@@ -3,6 +3,8 @@ package addon
 import (
 	"errors"
 	"log/slog"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/sbondCo/Watcharr/config"
@@ -55,12 +57,91 @@ func (s *Service) Authenticate(token string) (uint, error) {
 	return s.authService.Authenticate(token)
 }
 
+func isSeriesMediaType(mt string) bool {
+	switch strings.ToLower(strings.TrimSpace(mt)) {
+	case "series", "tv", "show", "episode":
+		return true
+	}
+	return false
+}
+
+// normalizeScrobblePayload handles Stremio-style composite IDs such as
+// "tt0944947:1:2" or "tmdb:1399:1:2" when sent inside ImdbID.
+func normalizeScrobblePayload(p ScrobblePayload) ScrobblePayload {
+	p.Event = strings.ToLower(strings.TrimSpace(p.Event))
+	p.MediaType = strings.ToLower(strings.TrimSpace(p.MediaType))
+	p.ImdbID = strings.TrimSpace(p.ImdbID)
+
+	if strings.HasPrefix(p.ImdbID, "tmdb:") {
+		parts := strings.Split(strings.TrimPrefix(p.ImdbID, "tmdb:"), ":")
+		if len(parts) >= 1 && p.TmdbID == 0 {
+			if id, err := strconv.Atoi(parts[0]); err == nil && id > 0 {
+				p.TmdbID = id
+			}
+		}
+		if len(parts) >= 3 && p.SeasonNumber == 0 && p.EpisodeNumber == 0 {
+			if sNum, err := strconv.Atoi(parts[1]); err == nil && sNum > 0 {
+				p.SeasonNumber = sNum
+			}
+			if eNum, err := strconv.Atoi(parts[2]); err == nil && eNum > 0 {
+				p.EpisodeNumber = eNum
+			}
+		}
+		p.ImdbID = ""
+	} else if strings.HasPrefix(p.ImdbID, "tt") && strings.Contains(p.ImdbID, ":") {
+		parts := strings.Split(p.ImdbID, ":")
+		p.ImdbID = parts[0]
+		if len(parts) >= 3 && p.SeasonNumber == 0 && p.EpisodeNumber == 0 {
+			if sNum, err := strconv.Atoi(parts[1]); err == nil && sNum > 0 {
+				p.SeasonNumber = sNum
+			}
+			if eNum, err := strconv.Atoi(parts[2]); err == nil && eNum > 0 {
+				p.EpisodeNumber = eNum
+			}
+		}
+	}
+
+	if p.MediaType == "" && p.SeasonNumber > 0 && p.EpisodeNumber > 0 {
+		p.MediaType = "series"
+	}
+	return p
+}
+
+// resolveTmdbIDFromImdb looks up a TMDB ID for an IMDb ID using TMDB's /find endpoint.
+func (s *Service) resolveTmdbIDFromImdb(imdbId string, isShow bool) (int, bool) {
+	if s.tmdb == nil || imdbId == "" {
+		return 0, isShow
+	}
+	found, err := s.tmdb.FindByExternalId(imdbId, "imdb")
+	if err != nil {
+		slog.Warn("Addon Scrobble: Failed to resolve IMDb ID via TMDB", "imdbId", imdbId, "error", err)
+		return 0, isShow
+	}
+	if isShow && len(found.TvResults) > 0 {
+		return found.TvResults[0].ID, true
+	}
+	if !isShow && len(found.MovieResults) > 0 {
+		return found.MovieResults[0].ID, false
+	}
+	// Fallback if mediaType was omitted or mismatched
+	if len(found.TvResults) > 0 {
+		return found.TvResults[0].ID, true
+	}
+	if len(found.MovieResults) > 0 {
+		return found.MovieResults[0].ID, false
+	}
+	return 0, isShow
+}
+
 func (s *Service) HandleScrobble(userId uint, p ScrobblePayload) error {
+	p = normalizeScrobblePayload(p)
+
 	slog.Info("Addon Scrobble received",
 		"userId", userId,
 		"event", p.Event,
 		"mediaType", p.MediaType,
 		"tmdbId", p.TmdbID,
+		"imdbId", p.ImdbID,
 		"season", p.SeasonNumber,
 		"episode", p.EpisodeNumber,
 		"progress", p.Progress)
@@ -73,24 +154,33 @@ func (s *Service) HandleScrobble(userId uint, p ScrobblePayload) error {
 		return nil
 	}
 
-	// 1. Resolve content
+	isShow := isSeriesMediaType(p.MediaType) || (p.SeasonNumber > 0 && p.EpisodeNumber > 0)
+
+	// 1. Resolve content (by tmdbId or imdbId, falling back to TMDB /find for IMDb-only payloads)
 	var content entity.Content
-	query := s.db.Model(&entity.Content{})
+	var contentErr error
 	if p.TmdbID > 0 {
-		query = query.Where("tmdb_id = ?", p.TmdbID)
+		contentErr = s.db.Model(&entity.Content{}).Where("tmdb_id = ?", p.TmdbID).First(&content).Error
 	} else if p.ImdbID != "" {
-		query = query.Where("imdb_id = ?", p.ImdbID)
+		contentErr = s.db.Model(&entity.Content{}).Where("imdb_id = ?", p.ImdbID).First(&content).Error
+		if errors.Is(contentErr, gorm.ErrRecordNotFound) {
+			if resolvedID, resolvedIsShow := s.resolveTmdbIDFromImdb(p.ImdbID, isShow); resolvedID > 0 {
+				p.TmdbID = resolvedID
+				isShow = resolvedIsShow
+				// Re-check local DB by tmdb_id (entry may exist without imdb_id stored)
+				contentErr = s.db.Model(&entity.Content{}).Where("tmdb_id = ?", p.TmdbID).First(&content).Error
+			}
+		}
 	} else {
 		return errors.New("scrobble missing tmdbId and imdbId")
 	}
 
 	var watched entity.Watched
-	contentErr := query.First(&content).Error
 	if contentErr != nil {
 		if errors.Is(contentErr, gorm.ErrRecordNotFound) && p.TmdbID > 0 {
 			supportedMedia := util.SupportedMediaMovie
 			initialStatus := entity.WATCHING
-			if p.MediaType == "series" || p.MediaType == "tv" {
+			if isShow {
 				supportedMedia = util.SupportedMediaShow
 			} else if isCompleted {
 				initialStatus = entity.FINISHED

@@ -1,7 +1,9 @@
 package addon
 
 import (
+	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -10,6 +12,36 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/sbondCo/Watcharr/router"
 )
+
+// flexInt unmarshals a JSON number or numeric string (e.g. 1399 or "1399") into an int.
+type flexInt int
+
+func (fi *flexInt) UnmarshalJSON(b []byte) error {
+	s := strings.TrimSpace(string(b))
+	if s == "" || s == "null" {
+		*fi = 0
+		return nil
+	}
+	var n int
+	if err := json.Unmarshal(b, &n); err == nil {
+		*fi = flexInt(n)
+		return nil
+	}
+	var str string
+	if err := json.Unmarshal(b, &str); err == nil {
+		str = strings.TrimSpace(str)
+		if str == "" {
+			*fi = 0
+			return nil
+		}
+		if parsed, err := strconv.Atoi(str); err == nil {
+			*fi = flexInt(parsed)
+			return nil
+		}
+	}
+	*fi = 0
+	return nil
+}
 
 type Router struct {
 	br *router.BaseRouter
@@ -204,22 +236,22 @@ func (r *Router) HandleScrobble(c *gin.Context) {
 func (r *Router) HandleSimklScrobble(c *gin.Context) {
 	userId := c.MustGet("userId").(uint)
 
-	// Simkl scrobble body structure
+	// Simkl/Trakt-compatible scrobble body structure (accepts numeric or string TMDB IDs)
 	var simklBody struct {
 		Movie *struct {
 			Title string `json:"title"`
 			Year  int    `json:"year"`
 			IDs   struct {
-				TMDB int    `json:"tmdb"`
-				IMDb string `json:"imdb"`
+				TMDB flexInt `json:"tmdb"`
+				IMDb string  `json:"imdb"`
 			} `json:"ids"`
 		} `json:"movie"`
 		Show *struct {
 			Title string `json:"title"`
 			Year  int    `json:"year"`
 			IDs   struct {
-				TMDB int    `json:"tmdb"`
-				IMDb string `json:"imdb"`
+				TMDB flexInt `json:"tmdb"`
+				IMDb string  `json:"imdb"`
 			} `json:"ids"`
 		} `json:"show"`
 		Episode *struct {
@@ -230,23 +262,28 @@ func (r *Router) HandleSimklScrobble(c *gin.Context) {
 	}
 
 	if err := c.ShouldBindJSON(&simklBody); err != nil {
-		// Non-blocking response
+		slog.Warn("HandleSimklScrobble: Failed to bind JSON payload", "userId", userId, "error", err)
 		c.JSON(http.StatusOK, gin.H{"result": "OK"})
 		return
 	}
 
+	event := "stop"
+	if strings.HasSuffix(c.Request.URL.Path, "/start") {
+		event = "start"
+	}
+
 	payload := ScrobblePayload{
-		Event:    "stop",
+		Event:    event,
 		Progress: simklBody.Progress,
 	}
 
 	if simklBody.Movie != nil {
 		payload.MediaType = "movie"
-		payload.TmdbID = simklBody.Movie.IDs.TMDB
+		payload.TmdbID = int(simklBody.Movie.IDs.TMDB)
 		payload.ImdbID = simklBody.Movie.IDs.IMDb
 	} else if simklBody.Show != nil {
 		payload.MediaType = "series"
-		payload.TmdbID = simklBody.Show.IDs.TMDB
+		payload.TmdbID = int(simklBody.Show.IDs.TMDB)
 		payload.ImdbID = simklBody.Show.IDs.IMDb
 		if simklBody.Episode != nil {
 			payload.SeasonNumber = simklBody.Episode.Season
@@ -254,8 +291,13 @@ func (r *Router) HandleSimklScrobble(c *gin.Context) {
 		}
 	}
 
-	if payload.Progress >= 80.0 {
-		_ = r.s.HandleScrobble(userId, payload)
+	if err := r.s.HandleScrobble(userId, payload); err != nil {
+		slog.Error("HandleSimklScrobble: Scrobble processing failed",
+			"userId", userId,
+			"event", event,
+			"imdbId", payload.ImdbID,
+			"tmdbId", payload.TmdbID,
+			"error", err)
 	}
 
 	c.JSON(http.StatusOK, gin.H{"result": "OK", "action": "scrobble_recorded"})
