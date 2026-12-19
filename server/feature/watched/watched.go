@@ -1082,6 +1082,53 @@ func (s *Service) bulkUpdateWatched(
 		}
 		updatedCount = res.RowsAffected
 
+		if req.Status == entity.FINISHED {
+			var showWatcheds []entity.Watched
+			if err := tx.Preload("Content").
+				Where("id IN ? AND user_id = ? AND content_id IS NOT NULL", targetIDs, userId).
+				Find(&showWatcheds).Error; err != nil {
+				return err
+			}
+			for _, w := range showWatcheds {
+				if w.Content == nil || w.Content.Type != entity.SHOW {
+					continue
+				}
+				if err := tx.Model(&entity.WatchedSeason{}).
+					Where("watched_id = ? AND user_id = ?", w.ID, userId).
+					Update("status", entity.FINISHED).Error; err != nil {
+					return err
+				}
+				if w.Content.NumberOfSeasons > 0 {
+					var existingSeasons []entity.WatchedSeason
+					if err := tx.Where("watched_id = ? AND user_id = ?", w.ID, userId).Find(&existingSeasons).Error; err != nil {
+						return err
+					}
+					existingMap := make(map[int]bool, len(existingSeasons))
+					for _, es := range existingSeasons {
+						existingMap[es.SeasonNumber] = true
+					}
+					for sn := 1; sn <= int(w.Content.NumberOfSeasons); sn++ {
+						if !existingMap[sn] {
+							newWS := entity.WatchedSeason{
+								UserID:       userId,
+								WatchedID:    w.ID,
+								SeasonNumber: sn,
+								Status:       entity.FINISHED,
+							}
+							if err := tx.Create(&newWS).Error; err != nil {
+								return err
+							}
+						}
+					}
+				}
+				if err := tx.Model(&entity.WatchedEpisode{}).
+					Where("watched_id = ? AND user_id = ?", w.ID, userId).
+					Update("status", entity.FINISHED).Error; err != nil {
+					return err
+				}
+			}
+		}
+
 		var activities []entity.Activity
 		if req.Status != "" {
 			countAsPlay := req.Status == entity.FINISHED

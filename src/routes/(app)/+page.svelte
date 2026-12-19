@@ -21,6 +21,7 @@
 		type PaginationResponse,
 		type WatchedStatus,
 		type UpNextItem,
+		type WatchedEpisodeSetResponse,
 	} from "@/types";
 	import { notify } from "@/lib/util/notify";
 	import { onDestroy, onMount, untrack } from "svelte";
@@ -161,6 +162,47 @@
 		} catch (err) {
 			console.warn("loadUpNext: Failed to fetch /watched/up-next:", err);
 		}
+	}
+
+	function handleUpNextEpisodeWatched(
+		watchedId?: number,
+		resp?: WatchedEpisodeSetResponse,
+	) {
+		if (watchedId && resp && dataLoader.state.data) {
+			const idx = dataLoader.state.data.findIndex(
+				(w) => w?.watched?.id === watchedId,
+			);
+			if (idx !== -1 && dataLoader.state.data[idx]?.watched) {
+				const w = { ...dataLoader.state.data[idx].watched! };
+				const hookResp = resp.statusChangedHookResponse;
+				if (hookResp?.newShowStatus) {
+					w.status = hookResp.newShowStatus;
+				}
+				const seasonsToMerge = [
+					hookResp?.watchedSeason,
+					resp.nextSeason || hookResp?.nextSeason,
+				].filter((s): s is NonNullable<typeof s> => Boolean(s));
+				if (seasonsToMerge.length > 0) {
+					const currentSeasons = [...(w.watchedSeasons || [])];
+					for (const s of seasonsToMerge) {
+						const sIdx = currentSeasons.findIndex(
+							(cs) => cs.id === s.id || cs.seasonNumber === s.seasonNumber,
+						);
+						if (sIdx !== -1) {
+							currentSeasons[sIdx] = s;
+						} else {
+							currentSeasons.push(s);
+						}
+					}
+					w.watchedSeasons = currentSeasons;
+				}
+				if (resp.watchedEpisode) {
+					w.watchingSeason = `S${resp.watchedEpisode.seasonNumber}E${resp.watchedEpisode.episodeNumber}`;
+				}
+				dataLoader.state.data[idx].watched = w;
+			}
+		}
+		loadContinueWatching();
 	}
 
 	async function loadContinueWatching() {
@@ -600,7 +642,10 @@
 			onItemUpdated={loadContinueWatching}
 		/>
 		{#if upNextList.length > 0}
-			<UpNextRail items={upNextList} onEpisodeWatched={loadContinueWatching} />
+			<UpNextRail
+				items={upNextList}
+				onEpisodeWatched={handleUpNextEpisodeWatched}
+			/>
 		{:else}
 			<ContinueWatchingRail items={displayContinueWatching} />
 		{/if}

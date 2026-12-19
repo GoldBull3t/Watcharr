@@ -34,6 +34,13 @@
 			.filter((s) => s.number > 0)
 			.sort((a, b) => a.number - b.number);
 		if (regularSeasons.length === 0) return undefined;
+		if (watchedItem?.status === "FINISHED") return null;
+
+		const finishedSeasonNums = new Set(
+			(watchedItem?.watchedSeasons || [])
+				.filter((ws) => ws.seasonNumber > 0 && ws.status === "FINISHED")
+				.map((ws) => ws.seasonNumber),
+		);
 
 		const finished = (watchedItem?.watchedEpisodes || [])
 			.filter((we) => we.seasonNumber > 0 && we.status === "FINISHED")
@@ -44,16 +51,20 @@
 				return b.episodeNumber - a.episodeNumber;
 			});
 
-		// If no episodes finished yet, start at season 1, episode 1
+		// If no episodes finished yet, start at the first non-finished season, episode 1
 		if (finished.length === 0) {
-			const firstSeason = regularSeasons[0];
-			if (firstSeason && firstSeason.episodeCount > 0) {
+			const firstUnfinished = regularSeasons.find(
+				(s) => !finishedSeasonNums.has(s.number) && s.episodeCount > 0,
+			);
+			if (firstUnfinished) {
 				return {
-					seasonNumber: firstSeason.number,
+					seasonNumber: firstUnfinished.number,
 					episodeNumber: 1,
-					seasonName: firstSeason.name || `Season ${firstSeason.number}`,
+					seasonName:
+						firstUnfinished.name || `Season ${firstUnfinished.number}`,
 				};
 			}
+			if (finishedSeasonNums.size > 0) return null;
 			return undefined;
 		}
 
@@ -62,8 +73,12 @@
 			(s) => s.number === latest.seasonNumber,
 		);
 
-		// If more episodes in the current season
-		if (currSeason && latest.episodeNumber < currSeason.episodeCount) {
+		// If more episodes in the current season (and the season itself isn't marked FINISHED)
+		if (
+			currSeason &&
+			!finishedSeasonNums.has(currSeason.number) &&
+			latest.episodeNumber < currSeason.episodeCount
+		) {
 			return {
 				seasonNumber: latest.seasonNumber,
 				episodeNumber: latest.episodeNumber + 1,
@@ -71,9 +86,9 @@
 			};
 		}
 
-		// Move to the next season
+		// Move to the next non-finished season
 		const nextSeason = regularSeasons.find(
-			(s) => s.number > latest.seasonNumber,
+			(s) => s.number > latest.seasonNumber && !finishedSeasonNums.has(s.number),
 		);
 		if (nextSeason && nextSeason.episodeCount > 0) {
 			return {
@@ -99,6 +114,7 @@
 			const epNum = targetNext.episodeNumber;
 
 			if (seasonCache[sNum]) {
+				loadingEpisode = false;
 				const ep = seasonCache[sNum].episodes?.find(
 					(e) => e.episode_number === epNum,
 				);

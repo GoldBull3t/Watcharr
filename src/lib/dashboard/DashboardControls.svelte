@@ -979,10 +979,6 @@
 				}
 			}
 
-			.discover-toggle-btn {
-				/* Same look as the other toolbar buttons on purpose. */
-			}
-
 			.details-toggle {
 				padding: 0 9px;
 			}

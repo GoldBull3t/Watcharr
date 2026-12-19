@@ -6,11 +6,14 @@
 	import { req } from "@/lib/util/api";
 	import { notify } from "@/lib/util/notify";
 	import { t } from "@/lib/i18n";
-	import type { UpNextItem } from "@/types";
+	import type { UpNextItem, WatchedEpisodeSetResponse } from "@/types";
 
 	interface Props {
 		items: UpNextItem[];
-		onEpisodeWatched?: () => void;
+		onEpisodeWatched?: (
+			watchedId?: number,
+			resp?: WatchedEpisodeSetResponse,
+		) => void;
 	}
 
 	let { items = $bindable([]), onEpisodeWatched }: Props = $props();
@@ -29,12 +32,15 @@
 		});
 
 		try {
-			await req.post("/watched/episode", {
-				watchedId: item.watchedId,
-				seasonNumber: item.seasonNumber,
-				episodeNumber: item.episodeNumber,
-				status: "FINISHED",
-			});
+			const resp = await req.post<WatchedEpisodeSetResponse>(
+				"/watched/episode",
+				{
+					watchedId: item.watchedId,
+					seasonNumber: item.seasonNumber,
+					episodeNumber: item.episodeNumber,
+					status: "FINISHED",
+				},
+			);
 
 			notify({
 				id: nid,
@@ -54,7 +60,7 @@
 			}
 
 			if (onEpisodeWatched) {
-				onEpisodeWatched();
+				onEpisodeWatched(item.watchedId, resp);
 			}
 		} catch (err: any) {
 			console.error("Failed to mark episode as watched:", err);

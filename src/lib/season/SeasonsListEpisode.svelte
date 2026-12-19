@@ -63,6 +63,12 @@
 		}
 	}
 
+	$effect(() => {
+		if (we?.status === "FINISHED") {
+			isHidden = false;
+		}
+	});
+
 	onMount(() => {
 		reSetIsHidden();
 	});
@@ -84,7 +90,8 @@
 				);
 				return;
 			}
-			removeWatchedEpisode(watchedItem, we.id);
+			await removeWatchedEpisode(watchedItem, we.id);
+			onStatusChanged?.();
 			// NOTE: Similar to below where we `reSetIsHidden` to unhide spoilers
 			// automatically if status is set to FINISHED, we WONT do the opposite
 			// here and re-hide the spoilers (if unhidden) after removing an episode

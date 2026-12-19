@@ -1583,49 +1583,6 @@
 		align-items: center;
 		flex-wrap: wrap;
 		gap: 12px;
-
-		.webhook-btn {
-			display: inline-flex;
-			align-items: center;
-			gap: 7px;
-			padding: 7px 14px;
-			border-radius: 10px;
-			background: rgba(14, 18, 28, 0.85);
-			border: 1px solid rgba(255, 255, 255, 0.1);
-			color: rgba(255, 255, 255, 0.75);
-			fill: rgba(255, 255, 255, 0.75);
-			font-size: 13px;
-			font-weight: 600;
-			cursor: pointer;
-			transition: all 180ms ease;
-
-			&:hover {
-				background: rgba(255, 255, 255, 0.08);
-				border-color: rgba(54, 186, 152, 0.4);
-				color: #ffffff;
-				fill: #ffffff;
-			}
-
-			&.has-webhook {
-				border-color: rgba(54, 186, 152, 0.35);
-				background: rgba(54, 186, 152, 0.1);
-				color: #36ba98;
-				fill: #36ba98;
-
-				&:hover {
-					background: rgba(54, 186, 152, 0.2);
-					border-color: rgba(54, 186, 152, 0.6);
-				}
-			}
-
-			.active-dot {
-				width: 7px;
-				height: 7px;
-				border-radius: 50%;
-				background: #36ba98;
-				box-shadow: 0 0 8px rgba(54, 186, 152, 0.8);
-			}
-		}
 	}
 
 	.pill-group {
@@ -1658,61 +1615,6 @@
 				background: #f59e0b;
 				color: #0b0e14;
 				box-shadow: 0 2px 8px rgba(245, 158, 11, 0.35);
-			}
-		}
-	}
-
-	.active-watching-toggle {
-		display: inline-flex;
-		align-items: center;
-		gap: 7px;
-		padding: 7px 14px;
-		border-radius: 10px;
-		background: rgba(14, 18, 28, 0.85);
-		border: 1px solid rgba(255, 255, 255, 0.1);
-		color: rgba(255, 255, 255, 0.7);
-		font-size: 13px;
-		font-weight: 600;
-		cursor: pointer;
-		transition: all 140ms ease;
-
-		.active-dot {
-			width: 7px;
-			height: 7px;
-			border-radius: 50%;
-			background: rgba(255, 255, 255, 0.3);
-			transition: all 140ms ease;
-
-			&.is-on {
-				background: #34d399;
-				box-shadow: 0 0 8px #34d399;
-			}
-		}
-
-		.watching-count {
-			padding: 1px 6px;
-			border-radius: 999px;
-			background: rgba(255, 255, 255, 0.1);
-			font-size: 11px;
-			font-weight: 700;
-			color: #e2e8f0;
-		}
-
-		&:hover {
-			background: rgba(255, 255, 255, 0.08);
-			border-color: rgba(255, 255, 255, 0.2);
-			color: #ffffff;
-		}
-
-		&.active {
-			background: rgba(16, 185, 129, 0.16);
-			border-color: rgba(52, 211, 153, 0.45);
-			color: #6ee7b7;
-			box-shadow: 0 0 14px rgba(52, 211, 153, 0.2);
-
-			.watching-count {
-				background: rgba(52, 211, 153, 0.28);
-				color: #ffffff;
 			}
 		}
 	}
