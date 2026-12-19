@@ -233,6 +233,8 @@ export interface WatchedUpdateRequest {
 
 export interface WatchedUpdateResponse {
 	newActivities: Activity[];
+	watchedSeasons?: WatchedSeason[];
+	watchingSeason?: string;
 }
 
 export type WatchedSort =

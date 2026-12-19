@@ -97,6 +97,12 @@ func TestUpdateWatched_AtomicTransaction(t *testing.T) {
 	if len(updateResp.NewActivities) == 0 {
 		t.Fatalf("expected new activities generated, got 0")
 	}
+	if len(updateResp.WatchedSeasons) != 2 {
+		t.Fatalf("expected 2 watchedSeasons returned, got %d", len(updateResp.WatchedSeasons))
+	}
+	if updateResp.WatchingSeason != "S2" {
+		t.Fatalf("expected watchingSeason S2, got %q", updateResp.WatchingSeason)
+	}
 
 	// Verify watched entry is FINISHED with rating 9.5
 	var updatedWatched entity.Watched
@@ -324,5 +330,81 @@ func TestActivityHardDeleteAndCleanup(t *testing.T) {
 	db.Unscoped().Model(&entity.Activity{}).Where("id = ?", legacyAct.ID).Count(&count)
 	if count != 0 {
 		t.Fatalf("expected CleanupOldActivities to purge SEASON_ADDED_AUTO (count=0), got %d", count)
+	}
+}
+
+func TestUpdateWatched_ShowFinishedCreatesMissingSeasons(t *testing.T) {
+	testutil.SetupLogging()
+	db := testutil.SetupDB(t)
+
+	user := entity.User{
+		Username: "season_sync_tester",
+		Type:     entity.WATCHARR_USER,
+	}
+	if err := db.Create(&user).Error; err != nil {
+		t.Fatalf("failed to create user: %v", err)
+	}
+
+	showContent := entity.Content{
+		TmdbID:          99999,
+		Title:           "Three Season Show",
+		Type:            entity.SHOW,
+		NumberOfSeasons: 3,
+	}
+	if err := db.Create(&showContent).Error; err != nil {
+		t.Fatalf("failed to create content: %v", err)
+	}
+
+	showContentID := int(showContent.ID)
+	watched := entity.Watched{
+		UserID:    user.ID,
+		ContentID: &showContentID,
+		Status:    entity.WATCHING,
+	}
+	if err := db.Create(&watched).Error; err != nil {
+		t.Fatalf("failed to create watched entry: %v", err)
+	}
+
+	// Only season 1 exists beforehand
+	s1 := entity.WatchedSeason{
+		UserID:       user.ID,
+		WatchedID:    watched.ID,
+		SeasonNumber: 1,
+		Status:       entity.WATCHING,
+	}
+	if err := db.Create(&s1).Error; err != nil {
+		t.Fatalf("failed to create season 1: %v", err)
+	}
+
+	svc := NewService(db, nil, nil, nil, nil)
+
+	resp, err := svc.UpdateWatched(user.ID, watched.ID, domain.WatchedUpdateRequest{
+		Status: entity.FINISHED,
+	})
+	if err != nil {
+		t.Fatalf("UpdateWatched failed: %v", err)
+	}
+
+	if len(resp.WatchedSeasons) != 3 {
+		t.Fatalf("expected 3 watchedSeasons returned, got %d", len(resp.WatchedSeasons))
+	}
+	for i, ws := range resp.WatchedSeasons {
+		if ws.SeasonNumber != i+1 {
+			t.Fatalf("expected seasonNumber %d, got %d", i+1, ws.SeasonNumber)
+		}
+		if ws.Status != entity.FINISHED {
+			t.Fatalf("expected season %d to be FINISHED, got %s", ws.SeasonNumber, ws.Status)
+		}
+	}
+	if resp.WatchingSeason != "S3" {
+		t.Fatalf("expected watchingSeason S3, got %q", resp.WatchingSeason)
+	}
+
+	var dbSeasons []entity.WatchedSeason
+	if err := db.Where("watched_id = ?", watched.ID).Order("season_number asc").Find(&dbSeasons).Error; err != nil {
+		t.Fatalf("failed to query seasons: %v", err)
+	}
+	if len(dbSeasons) != 3 {
+		t.Fatalf("expected 3 seasons in DB, got %d", len(dbSeasons))
 	}
 }

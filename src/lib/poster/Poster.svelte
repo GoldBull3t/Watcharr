@@ -173,38 +173,44 @@
 			: null,
 	);
 
+	let isTogglingSeason = $state(false);
+
 	async function handleSeasonQuickToggle(
 		seasonNum: number,
 		currentStatus: "FINISHED" | "WATCHING" | "PLANNED" | "UNWATCHED",
 	) {
-		if (!watched || disableInteraction) return;
-
-		if (currentStatus === "UNWATCHED") {
-			await updateWatchedSeason(watched, seasonNum, { status: "PLANNED" });
-		} else if (currentStatus === "PLANNED") {
-			await updateWatchedSeason(watched, seasonNum, { status: "WATCHING" });
-		} else if (currentStatus === "WATCHING") {
-			await updateWatchedSeason(watched, seasonNum, { status: "FINISHED" });
-		} else if (currentStatus === "FINISHED") {
-			const ws = watched.watchedSeasons?.find(
-				(s) => s.seasonNumber === seasonNum,
-			);
-			if (ws && ws.id) {
-				await removeWatchedSeason(watched, ws.id);
-			} else {
+		if (!watched || disableInteraction || isTogglingSeason) return;
+		isTogglingSeason = true;
+		try {
+			if (currentStatus === "UNWATCHED") {
 				await updateWatchedSeason(watched, seasonNum, { status: "PLANNED" });
+			} else if (currentStatus === "PLANNED") {
+				await updateWatchedSeason(watched, seasonNum, { status: "WATCHING" });
+			} else if (currentStatus === "WATCHING") {
+				await updateWatchedSeason(watched, seasonNum, { status: "FINISHED" });
+			} else if (currentStatus === "FINISHED") {
+				const ws = watched.watchedSeasons?.find(
+					(s) => s.seasonNumber === seasonNum,
+				);
+				if (ws && ws.id) {
+					await removeWatchedSeason(watched, ws.id);
+				} else {
+					await updateWatchedSeason(watched, seasonNum, { status: "PLANNED" });
+				}
 			}
-		}
 
-		if (watched) {
-			watched = {
-				...watched,
-				watchedEpisodes: [...(watched.watchedEpisodes || [])],
-				watchedSeasons: [...(watched.watchedSeasons || [])],
-			};
-		}
+			if (watched) {
+				watched = {
+					...watched,
+					watchedEpisodes: [...(watched.watchedEpisodes || [])],
+					watchedSeasons: [...(watched.watchedSeasons || [])],
+				};
+			}
 
-		if (onUpdated) onUpdated();
+			if (onUpdated) onUpdated();
+		} finally {
+			isTogglingSeason = false;
+		}
 	}
 
 	const poster = $derived.by(() => {
@@ -291,7 +297,19 @@
 			rating: r,
 		})
 			.then((w) => {
-				updateWatchedVar(w);
+				updateWatchedVar(
+					w
+						? {
+								...w,
+								watchedSeasons: w.watchedSeasons
+									? [...w.watchedSeasons]
+									: undefined,
+								watchedEpisodes: w.watchedEpisodes
+									? [...w.watchedEpisodes]
+									: undefined,
+							}
+						: w,
+				);
 				if (typeof onUpdated === "function") {
 					onUpdated();
 				}
@@ -377,7 +395,19 @@
 			status: type,
 		})
 			.then((w) => {
-				updateWatchedVar(w);
+				updateWatchedVar(
+					w
+						? {
+								...w,
+								watchedSeasons: w.watchedSeasons
+									? [...w.watchedSeasons]
+									: undefined,
+								watchedEpisodes: w.watchedEpisodes
+									? [...w.watchedEpisodes]
+									: undefined,
+							}
+						: w,
+				);
 				if (typeof onUpdated === "function") {
 					onUpdated();
 				}
@@ -870,6 +900,7 @@
 									type="button"
 									class="season-pill {s.status.toLowerCase()}"
 									onclick={(e) => {
+										e.preventDefault();
 										e.stopPropagation();
 										handleSeasonQuickToggle(s.number, s.status);
 									}}

@@ -18,6 +18,7 @@ import (
 	"github.com/sbondCo/Watcharr/domain"
 	"github.com/sbondCo/Watcharr/feature/integration"
 	"github.com/sbondCo/Watcharr/feature/watched/addedtocontent"
+	"github.com/sbondCo/Watcharr/feature/watched/watchedutil"
 	"github.com/sbondCo/Watcharr/media/tmdb"
 	"github.com/sbondCo/Watcharr/util"
 	"gorm.io/gorm"
@@ -794,7 +795,11 @@ func (s *Service) UpdateWatched(
 		return domain.WatchedUpdateResponse{}, nil
 	}
 
-	var newActivities []entity.Activity
+	var (
+		newActivities  []entity.Activity
+		updatedSeasons []entity.WatchedSeason
+		watchingSeason string
+	)
 	err = s.db.Transaction(func(tx *gorm.DB) error {
 		if ar.Status == entity.FINISHED && upwat.ContentID != nil {
 			var cnt entity.Content
@@ -802,9 +807,41 @@ func (s *Service) UpdateWatched(
 				if err := tx.Model(&entity.WatchedSeason{}).Where("watched_id = ? AND user_id = ?", id, userId).Update("status", entity.FINISHED).Error; err != nil {
 					return err
 				}
+				// Ensure all regular seasons up to NumberOfSeasons exist as FINISHED
+				if cnt.NumberOfSeasons > 0 {
+					var existingSeasons []entity.WatchedSeason
+					if err := tx.Where("watched_id = ? AND user_id = ?", id, userId).Find(&existingSeasons).Error; err != nil {
+						return err
+					}
+					existingMap := make(map[int]bool, len(existingSeasons))
+					for _, es := range existingSeasons {
+						existingMap[es.SeasonNumber] = true
+					}
+					for sn := 1; sn <= int(cnt.NumberOfSeasons); sn++ {
+						if !existingMap[sn] {
+							newWS := entity.WatchedSeason{
+								UserID:       userId,
+								WatchedID:    id,
+								SeasonNumber: sn,
+								Status:       entity.FINISHED,
+							}
+							if err := tx.Create(&newWS).Error; err != nil {
+								return err
+							}
+						}
+					}
+				}
 				if err := tx.Model(&entity.WatchedEpisode{}).Where("watched_id = ? AND user_id = ?", id, userId).Update("status", entity.FINISHED).Error; err != nil {
 					return err
 				}
+				if err := tx.Where("watched_id = ? AND user_id = ?", id, userId).Order("season_number asc").Find(&updatedSeasons).Error; err != nil {
+					return err
+				}
+				var updatedEpisodes []entity.WatchedEpisode
+				if err := tx.Where("watched_id = ? AND user_id = ?", id, userId).Find(&updatedEpisodes).Error; err != nil {
+					return err
+				}
+				watchingSeason = watchedutil.GetLatestWatchedInTv(updatedSeasons, updatedEpisodes)
 			}
 		}
 
@@ -860,7 +897,11 @@ func (s *Service) UpdateWatched(
 		})
 	}()
 
-	return domain.WatchedUpdateResponse{NewActivities: newActivities}, nil
+	return domain.WatchedUpdateResponse{
+		NewActivities:  newActivities,
+		WatchedSeasons: updatedSeasons,
+		WatchingSeason: watchingSeason,
+	}, nil
 }
 
 func (s *Service) UpdateWatchedLastViewedSeason(

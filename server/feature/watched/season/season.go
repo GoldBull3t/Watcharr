@@ -292,7 +292,7 @@ func (s *Service) getNumberOfWatchedSeasonsInShow(
 	var count int64
 	err := s.db.
 		Model(&entity.WatchedSeason{}).
-		Where("user_id = ? AND watched_id = ? AND status IN ?",
+		Where("user_id = ? AND watched_id = ? AND season_number > 0 AND status IN ?",
 			userID, watchedID, acceptableStatus).
 		Count(&count).
 		Error

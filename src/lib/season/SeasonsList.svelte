@@ -111,7 +111,8 @@
 				});
 				return;
 			}
-			removeWatchedSeason(watchedItem, ws.id);
+			await removeWatchedSeason(watchedItem, ws.id);
+			onStatusChanged?.();
 			return;
 		}
 

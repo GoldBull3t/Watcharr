@@ -136,6 +136,12 @@ async function _updateWatched(
 	if (typeof platform !== "undefined") wEntry.platform = platform;
 	if (typeof gameCompletionStatus !== "undefined")
 		wEntry.gameCompletionStatus = gameCompletionStatus;
+	if (resp?.watchedSeasons) {
+		wEntry.watchedSeasons = [...resp.watchedSeasons];
+	}
+	if (typeof resp?.watchingSeason === "string" && resp.watchingSeason !== "") {
+		wEntry.watchingSeason = resp.watchingSeason;
+	}
 	if (resp?.newActivities && resp.newActivities.length > 0) {
 		if (!wEntry.activity) {
 			wEntry.activity = [];

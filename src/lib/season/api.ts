@@ -18,6 +18,31 @@ interface UpdateWatchedEpisodeOptions {
 	rating?: number;
 }
 
+function syncWatchingSeasonLabel(watchedItem: Watched) {
+	const seasons = watchedItem.watchedSeasons;
+	if (!seasons || seasons.length === 0) {
+		watchedItem.watchingSeason = "";
+		return;
+	}
+	let biggestWatching = -1;
+	let biggestFinished = -1;
+	for (const s of seasons) {
+		if (s.seasonNumber <= 0) continue;
+		if (s.status === "WATCHING" && s.seasonNumber > biggestWatching) {
+			biggestWatching = s.seasonNumber;
+		} else if (s.status === "FINISHED" && s.seasonNumber > biggestFinished) {
+			biggestFinished = s.seasonNumber;
+		}
+	}
+	if (biggestWatching > 0) {
+		watchedItem.watchingSeason = `S${biggestWatching}`;
+	} else if (biggestFinished > 0) {
+		watchedItem.watchingSeason = `S${biggestFinished}`;
+	} else {
+		watchedItem.watchingSeason = "";
+	}
+}
+
 export async function updateWatchedSeason(
 	watchedItem: Watched,
 	seasonNumber: number,
@@ -130,6 +155,7 @@ export async function updateWatchedSeason(
 			if (watchedItem.watchedSeasons) {
 				watchedItem.watchedSeasons = [...watchedItem.watchedSeasons];
 			}
+			syncWatchingSeasonLabel(watchedItem);
 		} catch (err) {
 			console.error("Failed to process statusChangedHookResponse", err);
 			notify({
@@ -152,6 +178,7 @@ export async function removeWatchedSeason(watchedItem: Watched, id: number) {
 		watchedItem.watchedSeasons = watchedItem.watchedSeasons?.filter(
 			(s) => s.id !== id,
 		);
+		syncWatchingSeasonLabel(watchedItem);
 		if (r) {
 			if (watchedItem.activity && watchedItem.activity?.length > 0) {
 				watchedItem.activity.push(r);
@@ -295,6 +322,7 @@ export async function updateWatchedEpisode(
 			if (watchedItem.watchedSeasons) {
 				watchedItem.watchedSeasons = [...watchedItem.watchedSeasons];
 			}
+			syncWatchingSeasonLabel(watchedItem);
 		} catch (err) {
 			console.error("Failed to process episode StatusChangedHookResponse", err);
 			notify({
@@ -317,7 +345,7 @@ export async function removeWatchedEpisode(watchedItem: Watched, id: number) {
 		watchedItem.watchedEpisodes = watchedItem.watchedEpisodes?.filter(
 			(s) => s.id !== id,
 		);
-		if (r.data) {
+		if (r) {
 			if (watchedItem.activity && watchedItem.activity?.length > 0) {
 				watchedItem.activity.push(r);
 			} else {

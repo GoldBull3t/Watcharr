@@ -276,7 +276,9 @@ func (w WatchedUpdateRequest) Valid() error {
 
 // Update response.
 type WatchedUpdateResponse struct {
-	NewActivities []entity.Activity `json:"newActivities"`
+	NewActivities  []entity.Activity      `json:"newActivities"`
+	WatchedSeasons []entity.WatchedSeason `json:"watchedSeasons,omitempty"`
+	WatchingSeason string                 `json:"watchingSeason,omitempty"`
 }
 
 // Removal response.
