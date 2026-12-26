@@ -175,7 +175,7 @@ func (s *Service) GetWatchTogether(currentUserId, targetUserId uint, mode string
 		var currentWatched []entity.Watched
 		err := s.db.Model(&entity.Watched{}).
 			Preload("Content").
-			Where("user_id = ? AND status = ? AND content_id NOT IN (SELECT content_id FROM watcheds WHERE user_id = ? AND status IN (?, ?) AND deleted_at IS NULL)",
+			Where("user_id = ? AND status = ? AND content_id IS NOT NULL AND content_id NOT IN (SELECT content_id FROM watcheds WHERE user_id = ? AND status IN (?, ?) AND content_id IS NOT NULL AND deleted_at IS NULL)",
 				currentUserId, entity.PLANNED, targetUserId, entity.FINISHED, entity.WATCHING).
 			Order("updated_at DESC").
 			Find(&currentWatched).Error
@@ -224,7 +224,7 @@ func (s *Service) GetWatchTogether(currentUserId, targetUserId uint, mode string
 		var targetWatched []entity.Watched
 		err := s.db.Model(&entity.Watched{}).
 			Preload("Content").
-			Where("user_id = ? AND status = ? AND rating >= ? AND content_id NOT IN (SELECT content_id FROM watcheds WHERE user_id = ? AND status IN (?, ?) AND deleted_at IS NULL)",
+			Where("user_id = ? AND status = ? AND rating >= ? AND content_id IS NOT NULL AND content_id NOT IN (SELECT content_id FROM watcheds WHERE user_id = ? AND status IN (?, ?) AND content_id IS NOT NULL AND deleted_at IS NULL)",
 				targetUserId, entity.FINISHED, 8.0, currentUserId, entity.FINISHED, entity.WATCHING).
 			Order("rating DESC, updated_at DESC").
 			Find(&targetWatched).Error

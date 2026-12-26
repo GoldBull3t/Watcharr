@@ -16,6 +16,7 @@ import (
 
 	"github.com/sbondCo/Watcharr/config"
 	"github.com/sbondCo/Watcharr/database"
+	"github.com/sbondCo/Watcharr/database/entity"
 	"gorm.io/gorm"
 )
 
@@ -39,9 +40,9 @@ func NewService(db *gorm.DB, cfg *config.ServerConfig) *Service {
 	return s
 }
 
-// EnsureBackupDir guarantees the backup directory exists
+// EnsureBackupDir guarantees the backup directory exists with owner-only permissions (SEC-006)
 func (s *Service) EnsureBackupDir() error {
-	return os.MkdirAll(s.backupDir, 0755)
+	return os.MkdirAll(s.backupDir, 0700)
 }
 
 // FormatBytes formats a byte count into a human-readable string (KB, MB, GB)
@@ -260,8 +261,18 @@ func (s *Service) createJSONBackup(finalGzFilename string) error {
 	if err := s.db.Find(&dump.Activity).Error; err != nil {
 		return fmt.Errorf("createJSONBackup: failed to dump activity: %w", err)
 	}
-	if err := s.db.Find(&dump.Follow).Error; err != nil {
+	var follows []entity.Follow
+	if err := s.db.Find(&follows).Error; err != nil {
 		return fmt.Errorf("createJSONBackup: failed to dump follow: %w", err)
+	}
+	dump.Follow = make([]BackupFollow, 0, len(follows))
+	for _, fl := range follows {
+		dump.Follow = append(dump.Follow, BackupFollow{
+			CreatedAt:      fl.CreatedAt,
+			UpdatedAt:      fl.UpdatedAt,
+			UserID:         fl.UserID,
+			FollowedUserID: fl.FollowedUserID,
+		})
 	}
 	if err := s.db.Find(&dump.Images).Error; err != nil {
 		return fmt.Errorf("createJSONBackup: failed to dump images: %w", err)
@@ -392,19 +403,30 @@ func (s *Service) SaveUploadedBackup(r io.Reader, filename string) (*BackupInfo,
 		return nil, err
 	}
 
+	const maxBackupFileBytes int64 = 512 << 20 // 512 MiB
 	dest := filepath.Join(s.backupDir, filename)
-	out, err := os.Create(dest)
+	out, err := os.OpenFile(dest, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0600)
 	if err != nil {
 		return nil, err
 	}
-	defer out.Close()
 
-	if _, err := io.Copy(out, r); err != nil {
+	n, err := io.Copy(out, io.LimitReader(r, maxBackupFileBytes+1))
+	if err != nil {
+		_ = out.Close()
+		_ = os.Remove(dest)
+		return nil, err
+	}
+	if n > maxBackupFileBytes {
+		_ = out.Close()
+		_ = os.Remove(dest)
+		return nil, errors.New("backup upload exceeds maximum allowed size")
+	}
+	if err := out.Close(); err != nil {
 		_ = os.Remove(dest)
 		return nil, err
 	}
 
-	fi, err := out.Stat()
+	fi, err := os.Stat(dest)
 	if err != nil {
 		return nil, err
 	}
@@ -521,15 +543,16 @@ func (s *Service) restoreJSON(archivePath string) error {
 	}
 	defer f.Close()
 
+	const maxDecompressedBytes int64 = 1 << 30 // 1 GiB
 	if strings.HasSuffix(archivePath, ".gz") {
 		gz, err := gzip.NewReader(f)
 		if err != nil {
 			return err
 		}
 		defer gz.Close()
-		reader = gz
+		reader = io.LimitReader(gz, maxDecompressedBytes)
 	} else {
-		reader = f
+		reader = io.LimitReader(f, maxDecompressedBytes)
 	}
 
 	var dump UniversalBackupDump
@@ -538,6 +561,14 @@ func (s *Service) restoreJSON(archivePath string) error {
 	}
 
 	return s.db.Transaction(func(tx *gorm.DB) error {
+		// Restore Images before Users/Games for FK ordering (BUG-006)
+		if len(dump.Images) > 0 {
+			for _, img := range dump.Images {
+				if err := tx.Save(&img).Error; err != nil {
+					return fmt.Errorf("failed to restore image: %w", err)
+				}
+			}
+		}
 		// Replace all core data in transaction with strict error checks
 		if len(dump.Users) > 0 {
 			for _, u := range dump.Users {
@@ -609,6 +640,22 @@ func (s *Service) restoreJSON(archivePath string) error {
 				}
 			}
 		}
+		if len(dump.Follow) > 0 {
+			for _, bf := range dump.Follow {
+				if bf.UserID == 0 || bf.FollowedUserID == 0 {
+					continue
+				}
+				fl := entity.Follow{
+					CreatedAt:      bf.CreatedAt,
+					UpdatedAt:      bf.UpdatedAt,
+					UserID:         bf.UserID,
+					FollowedUserID: bf.FollowedUserID,
+				}
+				if err := tx.Save(&fl).Error; err != nil {
+					return fmt.Errorf("failed to restore follow: %w", err)
+				}
+			}
+		}
 		return nil
 	})
 }
@@ -666,14 +713,17 @@ func copyFile(src, dst string) error {
 	}
 	defer in.Close()
 
-	out, err := os.Create(dst)
+	out, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0600)
 	if err != nil {
 		return err
 	}
-	defer out.Close()
 
-	_, err = io.Copy(out, in)
-	return err
+	if _, err := io.Copy(out, in); err != nil {
+		_ = out.Close()
+		_ = os.Remove(dst)
+		return err
+	}
+	return out.Close()
 }
 
 func gzipFile(src, dst string) error {
@@ -683,20 +733,28 @@ func gzipFile(src, dst string) error {
 	}
 	defer in.Close()
 
-	out, err := os.Create(dst)
+	out, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0600)
 	if err != nil {
 		return err
 	}
-	defer out.Close()
 
 	gw := gzip.NewWriter(out)
-	defer gw.Close()
-
-	_, err = io.Copy(gw, in)
-	return err
+	if _, err := io.Copy(gw, in); err != nil {
+		_ = gw.Close()
+		_ = out.Close()
+		_ = os.Remove(dst)
+		return err
+	}
+	if err := gw.Close(); err != nil {
+		_ = out.Close()
+		_ = os.Remove(dst)
+		return err
+	}
+	return out.Close()
 }
 
 func ungzipFile(src, dst string) error {
+	const maxDecompressedBytes int64 = 1 << 30 // 1 GiB
 	in, err := os.Open(src)
 	if err != nil {
 		return err
@@ -709,12 +767,21 @@ func ungzipFile(src, dst string) error {
 	}
 	defer gr.Close()
 
-	out, err := os.Create(dst)
+	out, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0600)
 	if err != nil {
 		return err
 	}
-	defer out.Close()
 
-	_, err = io.Copy(out, gr)
-	return err
+	n, err := io.Copy(out, io.LimitReader(gr, maxDecompressedBytes+1))
+	if err != nil {
+		_ = out.Close()
+		_ = os.Remove(dst)
+		return err
+	}
+	if n > maxDecompressedBytes {
+		_ = out.Close()
+		_ = os.Remove(dst)
+		return errors.New("decompressed backup exceeds maximum allowed size")
+	}
+	return out.Close()
 }

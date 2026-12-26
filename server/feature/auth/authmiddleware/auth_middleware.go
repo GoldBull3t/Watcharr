@@ -35,7 +35,7 @@ func AuthRequired(cfg *config.ServerConfig) gin.HandlerFunc {
 				return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
 			}
 			return []byte(cfg.JWT_SECRET), nil
-		})
+		}, jwt.WithIssuer("watcharr"))
 		if err != nil {
 			slog.Error("AuthRequired failed to parse token", "error", err)
 			c.AbortWithStatusJSON(http.StatusUnauthorized, router.ErrorResponse{Error: "Invalid or expired token"})
@@ -43,11 +43,9 @@ func AuthRequired(cfg *config.ServerConfig) gin.HandlerFunc {
 		}
 		// If token is valid, go to next handler
 		if claims, ok := token.Claims.(*entity.TokenClaims); ok && token.Valid {
-			// Check if token issuedAt is from before `timeOfNewLoginRequired`.
-			// Basically just so we can logout old tokens and force relogin...
-			// since new changes require the user login again.
-			if claims.IssuedAt.Before(timeOfNewLoginRequired) {
-				slog.Info("Token is from before timeOfNewLoginRequired.. returning 401", "token_issued_at", claims.IssuedAt, "time_of_new_login_required", timeOfNewLoginRequired)
+			// Check if token issuedAt is missing or from before `timeOfNewLoginRequired`.
+			if claims.IssuedAt == nil || claims.IssuedAt.Before(timeOfNewLoginRequired) {
+				slog.Info("Token is missing iat or from before timeOfNewLoginRequired.. returning 401", "token_issued_at", claims.IssuedAt, "time_of_new_login_required", timeOfNewLoginRequired)
 				c.AbortWithStatusJSON(http.StatusUnauthorized, router.ErrorResponse{Error: "Token expired, please login again"})
 				return
 			}

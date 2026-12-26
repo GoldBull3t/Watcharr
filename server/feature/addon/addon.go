@@ -262,13 +262,24 @@ func (s *Service) HandleScrobble(userId uint, p ScrobblePayload) error {
 			return epErr
 		}
 
-		// Keep series in WATCHING status and update timestamp
-		_ = s.db.Model(&entity.Watched{}).
-			Where("id = ?", watched.ID).
-			Updates(map[string]any{
-				"status":     entity.WATCHING,
-				"updated_at": now,
-			}).Error
+		// Preserve FINISHED if auto-complete hook marked the whole series as finished (BUG-017)
+		var current entity.Watched
+		if err := s.db.Select("status").Where("id = ?", watched.ID).Take(&current).Error; err == nil && current.Status == entity.FINISHED {
+			if err := s.db.Model(&entity.Watched{}).
+				Where("id = ?", watched.ID).
+				Update("updated_at", now).Error; err != nil {
+				slog.Error("Failed to update watched timestamp from scrobble", "error", err)
+			}
+		} else {
+			if err := s.db.Model(&entity.Watched{}).
+				Where("id = ?", watched.ID).
+				Updates(map[string]any{
+					"status":     entity.WATCHING,
+					"updated_at": now,
+				}).Error; err != nil {
+				slog.Error("Failed to update watched status from scrobble", "error", err)
+			}
+		}
 	}
 
 	return nil

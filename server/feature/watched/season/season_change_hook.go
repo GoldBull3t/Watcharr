@@ -46,6 +46,11 @@ func (s *Service) hookStatusChanged(
 		hookResponse.Errors = append(hookResponse.Errors, "failed to get watched entry")
 		return hookResponse
 	}
+	if watchedEntry.Content == nil {
+		slog.Error("hookStatusChanged: Watched entry has nil Content!", "watched_id", watchedID)
+		hookResponse.Errors = append(hookResponse.Errors, "watched entry content missing")
+		return hookResponse
+	}
 
 	// When a season is marked as FINISHED, automatically mark all its episodes as FINISHED in db first
 	if newSeasonStatus == entity.FINISHED {

@@ -149,7 +149,12 @@ func (r *Router) SetConfigJellyfinWebhookEnabled(c *gin.Context) {
 		c.AbortWithStatusJSON(http.StatusBadRequest, router.ErrorResponse{Error: err.Error()})
 		return
 	}
-	resp, err := r.br.Cfg.SetJellyfinWebhookEnabled(ur.Value.(bool))
+	enabled, ok := ur.Value.(bool)
+	if !ok {
+		c.AbortWithStatusJSON(http.StatusBadRequest, router.ErrorResponse{Error: "value must be a boolean"})
+		return
+	}
+	resp, err := r.br.Cfg.SetJellyfinWebhookEnabled(enabled)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, router.ErrorResponse{Error: err.Error()})
 		return
@@ -162,7 +167,12 @@ func (r *Router) UpdateConfigPlexHost(c *gin.Context) {
 	var ur router.ValueRequest
 	err := c.ShouldBindJSON(&ur)
 	if err == nil {
-		resp, err := r.plexProvider.UpdateConfigPlexHost(r.br.Cfg, ur.Value.(string))
+		host, ok := ur.Value.(string)
+		if !ok {
+			c.AbortWithStatusJSON(http.StatusBadRequest, router.ErrorResponse{Error: "value must be a string"})
+			return
+		}
+		resp, err := r.plexProvider.UpdateConfigPlexHost(r.br.Cfg, host)
 		if err != nil {
 			c.JSON(http.StatusForbidden, router.ErrorResponse{Error: err.Error()})
 			return

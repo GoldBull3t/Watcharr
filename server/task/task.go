@@ -4,6 +4,7 @@ import (
 	"errors"
 	"log/slog"
 	"runtime/debug"
+	"sync"
 	"time"
 
 	"github.com/go-co-op/gocron/v2"
@@ -37,7 +38,10 @@ type TaskFunc struct {
 	dd time.Duration
 }
 
-var taskScheduler gocron.Scheduler
+var (
+	taskSchedulerMu sync.RWMutex
+	taskScheduler   gocron.Scheduler
+)
 
 // All task functions are stored here so when updating (rescheduling)
 // a job, we can give it this function again.
@@ -63,7 +67,9 @@ func SetupTasks(cfg *config.ServerConfig, db *gorm.DB, calendarNotifier Calendar
 		slog.Error("SetupTasks: Failed to create new scheduler!", "error", err)
 		return
 	}
+	taskSchedulerMu.Lock()
 	taskScheduler = ts
+	taskSchedulerMu.Unlock()
 
 	// Define all task funcs.
 	taskFuncs = map[string]TaskFunc{
@@ -158,8 +164,11 @@ func GetTaskSeconds(cfg *config.ServerConfig, name string, defaultDur time.Durat
 
 // ShutdownTasks gracefully stops the task scheduler.
 func ShutdownTasks() {
-	if taskScheduler != nil {
-		if err := taskScheduler.Shutdown(); err != nil {
+	taskSchedulerMu.RLock()
+	sched := taskScheduler
+	taskSchedulerMu.RUnlock()
+	if sched != nil {
+		if err := sched.Shutdown(); err != nil {
 			slog.Warn("ShutdownTasks: Failed to shutdown scheduler cleanly", "error", err)
 		} else {
 			slog.Info("ShutdownTasks: Scheduler stopped cleanly.")
@@ -181,8 +190,14 @@ func AddTaskToScheduler(cfg *config.ServerConfig, name string, defaultDur time.D
 
 // Get all tasks in a consumable format.
 func GetAllTasks(cfg *config.ServerConfig) []AllTasksResponse {
+	taskSchedulerMu.RLock()
+	sched := taskScheduler
+	taskSchedulerMu.RUnlock()
 	jobs := []AllTasksResponse{}
-	for _, j := range taskScheduler.Jobs() {
+	if sched == nil {
+		return jobs
+	}
+	for _, j := range sched.Jobs() {
 		j2a := AllTasksResponse{
 			Name: j.Name(),
 		}
@@ -200,7 +215,13 @@ func GetAllTasks(cfg *config.ServerConfig) []AllTasksResponse {
 
 // Get task (job) from scheduler by name.
 func GetTask(name string) *gocron.Job {
-	for _, j := range taskScheduler.Jobs() {
+	taskSchedulerMu.RLock()
+	sched := taskScheduler
+	taskSchedulerMu.RUnlock()
+	if sched == nil {
+		return nil
+	}
+	for _, j := range sched.Jobs() {
 		if j.Name() == name {
 			job := j
 			return &job
@@ -211,8 +232,14 @@ func GetTask(name string) *gocron.Job {
 
 // Reschedule a task by name.
 func RescheduleTask(cfg *config.ServerConfig, name string, req TaskRescheduleRequest) error {
-	if req.Seconds == 0 {
-		return errors.New("request has no seconds")
+	if req.Seconds <= 0 {
+		return errors.New("request seconds must be greater than zero")
+	}
+	taskSchedulerMu.RLock()
+	sched := taskScheduler
+	taskSchedulerMu.RUnlock()
+	if sched == nil {
+		return errors.New("task scheduler not initialized")
 	}
 	j := GetTask(name)
 	if j == nil {
@@ -225,7 +252,7 @@ func RescheduleTask(cfg *config.ServerConfig, name string, req TaskRescheduleReq
 		return errors.New("failed to write config")
 	}
 	// Update job in scheduler
-	_, err := taskScheduler.Update(
+	_, err := sched.Update(
 		(*j).ID(),
 		gocron.DurationJob(
 			time.Duration(req.Seconds)*time.Second,

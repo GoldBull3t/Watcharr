@@ -15,14 +15,17 @@
 			goto(resolve("/"));
 		}
 
-		noAuthReq.get<AvailableAuthProviders>("/auth/available").then((r) => {
-			if (r) {
-				if (!r.isInSetup) {
+		noAuthReq
+			.get<AvailableAuthProviders>("/auth/available")
+			.then((r) => {
+				if (r && !r.isInSetup) {
 					console.log("Server not in setup.. navigating to login page.");
 					goto(resolve("/login"));
 				}
-			}
-		});
+			})
+			.catch((err) => {
+				console.error("Setup: Failed to check available auth providers:", err);
+			});
 	});
 
 	function handleLogin(ev: SubmitEvent) {
@@ -151,9 +154,9 @@
 			width: 52px;
 			height: 52px;
 			border-radius: 50%;
-			background: rgba(99, 102, 241, 0.15);
-			border: 1px solid rgba(99, 102, 241, 0.3);
-			color: #818cf8;
+			background: rgba(245, 158, 11, 0.15);
+			border: 1px solid rgba(245, 158, 11, 0.35);
+			color: $brand-color;
 			margin-bottom: 6px;
 		}
 
@@ -161,7 +164,7 @@
 			font-size: 24px;
 			font-weight: 700;
 			letter-spacing: -0.02em;
-			color: #fff;
+			color: $text-color;
 			margin: 0;
 		}
 
@@ -201,7 +204,7 @@
 			label {
 				font-size: 13px;
 				font-weight: 600;
-				color: rgba(255, 255, 255, 0.85);
+				color: $text-color;
 			}
 
 			input {
@@ -210,19 +213,20 @@
 				padding: 0 14px;
 				font-size: 14px;
 				border-radius: 10px;
-				background: rgba(0, 0, 0, 0.25);
-				border: 1px solid rgba(255, 255, 255, 0.12);
-				color: #fff;
+				background: $input-bg;
+				border: 1px solid $input-border;
+				color: $text-color;
 				transition: all 150ms ease;
 
 				&:focus {
-					outline: none;
-					border-color: $accent-color;
-					box-shadow: 0 0 0 3px rgba(229, 160, 0, 0.15);
+					outline: 2px solid $brand-color;
+					outline-offset: 1px;
+					border-color: $brand-color;
+					box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
 				}
 
 				&::placeholder {
-					color: rgba(255, 255, 255, 0.35);
+					color: $placeholder-color;
 				}
 			}
 		}
@@ -236,15 +240,15 @@
 				border-radius: 10px;
 				font-size: 15px;
 				font-weight: 600;
-				background: $accent-color;
-				color: #fff;
+				background: $brand-color;
+				color: #0b0e14;
 				border: none;
 				cursor: pointer;
 				box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
 				transition: all 150ms ease;
 
 				&:hover {
-					background: $accent-color-hover;
+					filter: brightness(1.06);
 					transform: translateY(-1px);
 				}
 			}

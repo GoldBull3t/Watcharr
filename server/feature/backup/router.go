@@ -131,10 +131,13 @@ func (r *Router) RestoreBackup(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"restored": true})
 }
 
+const maxBackupUploadBytes int64 = 512 << 20 // 512 MiB
+
 func (r *Router) UploadBackup(c *gin.Context) {
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxBackupUploadBytes)
 	file, err := c.FormFile("file")
 	if err != nil {
-		c.JSON(http.StatusBadRequest, router.ErrorResponse{Error: "no file uploaded"})
+		c.JSON(http.StatusBadRequest, router.ErrorResponse{Error: "no file uploaded or file exceeds maximum allowed size"})
 		return
 	}
 

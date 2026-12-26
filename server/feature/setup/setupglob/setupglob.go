@@ -1,3 +1,5 @@
 package setupglob
 
-var ServerInSetup = false
+import "sync/atomic"
+
+var ServerInSetup atomic.Bool

@@ -41,6 +41,14 @@ type CreateBackupRequest struct {
 	Format string `json:"format"` // "auto", "sqlite", "json"
 }
 
+// BackupFollow preserves UserID and FollowedUserID which carry json:"-" on entity.Follow.
+type BackupFollow struct {
+	CreatedAt      time.Time `json:"createdAt"`
+	UpdatedAt      time.Time `json:"updatedAt"`
+	UserID         uint      `json:"userId"`
+	FollowedUserID uint      `json:"followedUserId"`
+}
+
 // UniversalBackupDump provides a portable cross-database snapshot of all entities
 type UniversalBackupDump struct {
 	Version      string                  `json:"version"`
@@ -53,7 +61,7 @@ type UniversalBackupDump struct {
 	Seasons      []entity.WatchedSeason  `json:"seasons"`
 	Episodes     []entity.WatchedEpisode `json:"episodes"`
 	Activity     []entity.Activity       `json:"activity"`
-	Follow       []entity.Follow         `json:"follow"`
+	Follow       []BackupFollow          `json:"follow"`
 	Images       []entity.Image          `json:"images"`
 	Games        []entity.Game           `json:"games"`
 	ArrRequests  []entity.ArrRequest     `json:"arrRequests"`

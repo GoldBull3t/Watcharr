@@ -64,6 +64,11 @@ func (s *Service) hookStatusChanged(
 		hookResponse.Errors = append(hookResponse.Errors, "failed to get watched entry")
 		return hookResponse
 	}
+	if watchedEntry.Content == nil {
+		slog.Error("hookStatusChanged: Watched entry has nil Content!", "watched_id", watchedID)
+		hookResponse.Errors = append(hookResponse.Errors, "watched entry content missing")
+		return hookResponse
+	}
 
 	// Set the episodes *season* status.
 	// SetWatchedSeason is idempotent so we don't need to worry if nothing will

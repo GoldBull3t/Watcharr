@@ -43,6 +43,7 @@ export default function paginatedLoader<T, U>(
 		state.page = 0;
 		state.pageMax = 1;
 		state.totalResults = 0;
+		state.meta = undefined;
 		state.reqLoading = false;
 		state.reqLoadError = undefined;
 		// Abort any existing request to ensure we don't end up having multiple
@@ -91,6 +92,7 @@ export default function paginatedLoader<T, U>(
 		}
 
 		state.reqLoading = true;
+		state.reqLoadError = undefined;
 		/**
 		 * Keep a "local" copy of the AbortController that will always exist in
 		 * this scope, to avoid race conditions where a future request overrides
@@ -109,6 +111,7 @@ export default function paginatedLoader<T, U>(
 			state.page = resp.page;
 			state.pageMax = resp.totalPages;
 			state.totalResults = resp.totalResults ?? 0;
+			state.meta = resp.meta;
 			console.debug(
 				`%cpaginatedLoader->runFn: Loaded Page=${state.page} Max=${state.pageMax}`,
 				logStyle,
@@ -118,8 +121,6 @@ export default function paginatedLoader<T, U>(
 				return;
 			}
 			state.data.push(...resp.results);
-			// state.data = state.data;
-			state.meta = resp.meta;
 		} catch (err) {
 			if (locReqController.signal.aborted) {
 				// Request cancelled (e.g. navigated away); ignore silently.
@@ -129,7 +130,9 @@ export default function paginatedLoader<T, U>(
 				state.reqLoadError = err;
 			}
 		} finally {
-			state.reqLoading = false;
+			if (reqController === locReqController) {
+				state.reqLoading = false;
+			}
 		}
 	};
 

@@ -3,6 +3,7 @@ package cache
 import (
 	"log/slog"
 	"reflect"
+	"sort"
 	"strconv"
 
 	"github.com/robfig/go-cache"
@@ -17,12 +18,13 @@ import (
 func GetCache(c *cache.Cache, k string, rv any) bool {
 	if val, found := c.Get(k); found {
 		v := reflect.ValueOf(rv)
-		if v.Type().Kind() == reflect.Ptr && v.Elem().CanSet() {
-			v.Elem().Set(reflect.ValueOf(val))
+		valRV := reflect.ValueOf(val)
+		if v.IsValid() && v.Type().Kind() == reflect.Ptr && v.Elem().CanSet() && valRV.IsValid() && valRV.Type().AssignableTo(v.Elem().Type()) {
+			v.Elem().Set(valRV)
 			slog.Debug("cachefunc: Cache found.", "key", k)
 			return true
 		}
-		slog.Error("cachefunc: Cache not set", "key", k)
+		slog.Error("cachefunc: Cache not set (nil or type mismatch)", "key", k)
 		return false
 	}
 	slog.Debug("cachefunc: Cache not found", "key", k)
@@ -48,8 +50,13 @@ func CreateCacheKey(name string, u ...any) string {
 		case string:
 			appnd(vv)
 		case map[string]string:
-			for k, e := range vv {
-				appnd(k + "_" + e)
+			keys := make([]string, 0, len(vv))
+			for k := range vv {
+				keys = append(keys, k)
+			}
+			sort.Strings(keys)
+			for _, k := range keys {
+				appnd(k + "_" + vv[k])
 			}
 		case int:
 			appnd(strconv.Itoa(vv))

@@ -220,7 +220,7 @@ func (s *Service) GetWatchedItemById(userId uint, id uint) (entity.Watched, erro
 	res := s.db.Model(&entity.Watched{}).
 		Preload("Content").
 		Where("user_id = ? AND id = ?", userId, id).
-		Find(&watched)
+		Take(&watched)
 	if res.Error != nil {
 		slog.Error("GetWatchedItemById: Failed!", "error", res.Error)
 		return entity.Watched{}, res.Error
@@ -698,6 +698,8 @@ func (s *Service) UpdateWatched(
 	upwat := entity.Watched{}
 	err := s.db.
 		Model(&entity.Watched{}).
+		Preload("Content").
+		Preload("Game").
 		Where("id = ? AND user_id = ?", id, userId).
 		Take(&upwat).
 		Error
@@ -1230,7 +1232,10 @@ func (s *Service) getSeasonDetailsCached(showId string, seasonNum string) (tmdb.
 // InvalidateSeasonCache clears cached TMDB season details for a given show, or completely if showId is empty
 func InvalidateSeasonCache(showId string) {
 	if showId == "" {
-		seasonCache = sync.Map{}
+		seasonCache.Range(func(key, _ any) bool {
+			seasonCache.Delete(key)
+			return true
+		})
 		return
 	}
 	seasonCache.Range(func(key, value any) bool {

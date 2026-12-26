@@ -37,14 +37,14 @@ func (r *Router) AddRoutes() {
 	setup := r.br.Router.Group("/setup")
 
 	// Server setup routes are being added, so we are in setup now.
-	setupglob.ServerInSetup = true
+	setupglob.ServerInSetup.Store(true)
 
 	setup.POST("/create_admin", r.CreateAdmin)
 }
 
 // Create first user (which will be an admin).
 func (r *Router) CreateAdmin(c *gin.Context) {
-	if !setupglob.ServerInSetup {
+	if !setupglob.ServerInSetup.Load() {
 		c.JSON(http.StatusForbidden, router.ErrorResponse{Error: "not in setup"})
 		return
 	}
@@ -56,7 +56,7 @@ func (r *Router) CreateAdmin(c *gin.Context) {
 			return
 		} else {
 			// Set in setup to false after first user registered successfully
-			setupglob.ServerInSetup = false
+			setupglob.ServerInSetup.Store(false)
 		}
 		c.JSON(http.StatusOK, response)
 		return

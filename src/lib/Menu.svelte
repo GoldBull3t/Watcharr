@@ -51,7 +51,7 @@
 		max-width: 90vw;
 		border: 1px solid var(--card-border, rgba(255, 255, 255, 0.1));
 		border-radius: 12px;
-		background: rgba(15, 19, 27, 0.96);
+		background: var(--glass-modal-bg, rgba(15, 19, 27, 0.96));
 		box-shadow:
 			0 20px 48px -8px rgba(0, 0, 0, 0.75),
 			0 0 0 1px rgba(255, 255, 255, 0.04);
@@ -116,8 +116,8 @@
 
 					&:hover,
 					&:focus-visible {
-						background-color: var(--accent-color, rgba(255, 255, 255, 0.08));
-						color: #ffffff;
+						background-color: var(--accent-color-hover, rgba(255, 255, 255, 0.12));
+						color: $text-color;
 					}
 
 					&.active {

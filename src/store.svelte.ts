@@ -161,6 +161,7 @@ export const store = {
 				Boolean(this.activeFilters.maxRating) ||
 				Boolean(this.activeFilters.query) ||
 				Boolean(this.activeFilters.genre) ||
+				Boolean(this.activeFilters.productionStatus) ||
 				Boolean(this.activeFilters.tags && this.activeFilters.tags.length > 0))
 		);
 	},
@@ -232,7 +233,13 @@ export const store = {
 	 */
 	set appTheme(v) {
 		_store.appTheme = v;
-		localStorage.setItem("theme", v);
+		if (browser) {
+			try {
+				localStorage.setItem("theme", v);
+			} catch (e) {
+				console.warn("Store: Failed to save appTheme:", e);
+			}
+		}
 		console.debug("Store: Saved appTheme:", v);
 	},
 	get importedList() {
@@ -403,6 +410,10 @@ function rehydrateStore() {
 					typeof parsed?.productionStatus === "string"
 						? parsed.productionStatus
 						: undefined,
+				tags: Array.isArray(parsed?.tags)
+					? parsed.tags.filter((id: unknown) => typeof id === "number")
+					: [],
+				tagMode: parsed?.tagMode === "or" ? "or" : "and",
 			};
 			console.debug(
 				"rehydrateStore: Restored activeFilters:",

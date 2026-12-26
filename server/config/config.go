@@ -384,7 +384,11 @@ func (c *ServerConfig) SetOIDCSetting(oidc OIDCSetting) error {
 
 // Update server config property
 func (c *ServerConfig) UpdateConfig(k string, v any) error {
-	slog.Debug("updateConfig", "k", k, "v", v)
+	logVal := v
+	if strings.Contains(k, "KEY") || strings.Contains(k, "SECRET") || k == "OIDC" || k == "TWITCH" {
+		logVal = "[REDACTED]"
+	}
+	slog.Debug("updateConfig", "k", k, "v", logVal)
 	if v == nil {
 		return errors.New("invalid value")
 	}

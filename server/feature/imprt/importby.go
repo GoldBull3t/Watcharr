@@ -72,7 +72,10 @@ func (s *Service) importWithName(
 	}
 
 	// Process results
-	if len(results) > 1 {
+	if len(results) == 0 {
+		slog.Debug("importWithName: No non-person results found, returning IMPORT_NOTFOUND")
+		return domain.ImportResponse{Type: domain.IMPORT_NOTFOUND}, nil
+	} else if len(results) > 1 {
 		slog.Debug("importWithName: Multiple results found")
 		return s.importWithNameHandleMultipleResultsFound(userId, ar, results)
 	} else {
@@ -169,17 +172,20 @@ func (s *Service) importWithIMDBID(
 				// will fail if watched entry isn't imported first or already exists (we won't make it here).
 				w, e := s.wp.GetWatchedItemByTmdbId(userId, uint(onlyResult.ShowId), "tv")
 				if e != nil {
-					slog.Error("import: imdb match: Failed to add watched episode (failed to find watched item, it must exist!).", "rq", ar, "error", err)
+					slog.Error("import: imdb match: Failed to add watched episode (failed to find watched item, it must exist!).", "rq", ar, "error", e)
 					return domain.ImportResponse{Type: domain.IMPORT_FAILED}, nil
 				}
-				_, err := s.wep.SetWatchedEpisode(userId, domain.WatchedEpisodeSetRequest{
-					WatchedID:       w.ID,
-					SeasonNumber:    onlyResult.SeasonNumber,
-					EpisodeNumber:   onlyResult.EpisodeNumber,
-					Status:          ar.Status,
-					Rating:          int8(ar.Rating),
-					AddActivityDate: *ar.RatingCustomDate,
-				})
+				epReq := domain.WatchedEpisodeSetRequest{
+					WatchedID:     w.ID,
+					SeasonNumber:  onlyResult.SeasonNumber,
+					EpisodeNumber: onlyResult.EpisodeNumber,
+					Status:        ar.Status,
+					Rating:        int8(ar.Rating),
+				}
+				if ar.RatingCustomDate != nil {
+					epReq.AddActivityDate = *ar.RatingCustomDate
+				}
+				_, err := s.wep.SetWatchedEpisode(userId, epReq)
 				if err != nil {
 					slog.Error("import: imdb match: Failed to add watched episode.", "rq", ar, "error", err)
 					return domain.ImportResponse{Type: domain.IMPORT_FAILED}, nil

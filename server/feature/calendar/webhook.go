@@ -296,8 +296,8 @@ func (s *Service) sendDiscordWebhook(url string, events []domain.CalendarEvent, 
 			}
 
 			desc := ev.Overview
-			if len(desc) > 300 {
-				desc = desc[:297] + "..."
+			if runes := []rune(desc); len(runes) > 300 {
+				desc = string(runes[:297]) + "..."
 			}
 
 			fields := []discordEmbedField{

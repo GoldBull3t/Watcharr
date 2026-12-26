@@ -343,6 +343,7 @@ func (s *Service) GetOrCacheContent(
 				slog.Error("GetOrCacheContent: ShowDetails failed.",
 					"content_id", tmdbId,
 					"err", err)
+				return entity.Content{}, errors.New("details request failed")
 			}
 			content, err = s.CacheContentShow(resp, false)
 			if err != nil {

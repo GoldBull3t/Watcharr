@@ -3,6 +3,7 @@ import { notify } from "./notify";
 import { t } from "@/lib/i18n";
 
 const QUEUE_KEY = "watcharr_offline_queue";
+const MAX_RETRY_ATTEMPTS = 3;
 
 export interface QueuedMutation {
 	id: string;
@@ -10,6 +11,17 @@ export interface QueuedMutation {
 	url: string;
 	body?: unknown;
 	timestamp: number;
+	attempts?: number;
+}
+
+function isPermanentHttpError(err: unknown): boolean {
+	if (!err || typeof err !== "object") return false;
+	const status = (err as { status?: number; statusCode?: number }).status ??
+		(err as { statusCode?: number }).statusCode;
+	if (typeof status === "number") {
+		return status >= 400 && status < 500 && status !== 408 && status !== 429;
+	}
+	return false;
 }
 
 export function getOfflineQueue(): QueuedMutation[] {
@@ -70,8 +82,16 @@ export async function flushOfflineQueue(): Promise<number> {
 				await req.delete(item.url);
 			}
 			syncedCount++;
-		} catch {
-			remaining.push(item);
+		} catch (err) {
+			const attempts = (item.attempts ?? 0) + 1;
+			if (isPermanentHttpError(err) || attempts >= MAX_RETRY_ATTEMPTS) {
+				console.warn(
+					"offlineQueue: Dropping failed mutation after non-retryable error or max retries",
+					{ id: item.id, url: item.url, attempts, err },
+				);
+			} else {
+				remaining.push({ ...item, attempts });
+			}
 		}
 	}
 

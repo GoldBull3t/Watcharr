@@ -100,16 +100,16 @@ func main() {
 
 	startTime := time.Now()
 
-	// Tune Go runtime memory footprint: GC at 60% growth prevents RAM bloat,
-	// and soft limit (default 180MB, configurable via WATCHARR_MEMORY_LIMIT_MB) keeps working set tightly managed.
+	// Tune Go runtime memory footprint: GC at 60% growth prevents RAM bloat.
+	// Respect explicit GOMEMLIMIT env var; otherwise use WATCHARR_MEMORY_LIMIT_MB or default 180MB (PERF-001).
 	debug.SetGCPercent(60)
-	memLimitMB := int64(180)
 	if envMem := os.Getenv("WATCHARR_MEMORY_LIMIT_MB"); envMem != "" {
-		if parsed, err := strconv.ParseInt(envMem, 10, 64); err == nil && parsed >= 64 {
-			memLimitMB = parsed
+		if parsed, err := strconv.ParseInt(envMem, 10, 64); err == nil && parsed > 0 {
+			debug.SetMemoryLimit(parsed * 1024 * 1024)
 		}
+	} else if os.Getenv("GOMEMLIMIT") == "" {
+		debug.SetMemoryLimit(180 * 1024 * 1024)
 	}
-	debug.SetMemoryLimit(memLimitMB * 1024 * 1024)
 
 	err := godotenv.Load()
 	if err != nil {
@@ -228,6 +228,28 @@ func main() {
 	gin.DefaultWriter = multiw
 	gine := gin.Default()
 
+	// SEC-008: Do not trust arbitrary proxy headers unless explicitly configured.
+	if trustedProxiesEnv := strings.TrimSpace(os.Getenv("TRUSTED_PROXIES")); trustedProxiesEnv != "" {
+		proxies := strings.Split(trustedProxiesEnv, ",")
+		for i := range proxies {
+			proxies[i] = strings.TrimSpace(proxies[i])
+		}
+		if err := gine.SetTrustedProxies(proxies); err != nil {
+			slog.Warn("Invalid TRUSTED_PROXIES configuration; trusting no proxies", "error", err)
+			_ = gine.SetTrustedProxies(nil)
+		}
+	} else {
+		_ = gine.SetTrustedProxies(nil)
+	}
+
+	// SEC-007: Baseline security headers across all API and UI responses.
+	gine.Use(func(c *gin.Context) {
+		c.Header("X-Content-Type-Options", "nosniff")
+		c.Header("X-Frame-Options", "DENY")
+		c.Header("Referrer-Policy", "strict-origin-when-cross-origin")
+		c.Next()
+	})
+
 	// Register our custom validators
 	if v, ok := binding.Validator.Engine().(*validator.Validate); ok {
 		v.RegisterValidation("validsearchtype", domain.ValidSearchType)
@@ -260,12 +282,11 @@ func main() {
 			origins[i] = strings.TrimSpace(origins[i])
 		}
 		corsCfg.AllowOrigins = origins
+		gine.Use(cors.New(corsCfg))
 	} else {
-		corsCfg.AllowOriginFunc = func(origin string) bool {
-			return true
-		}
+		// SEC-002: Default to same-origin (no wildcard credentialed CORS).
+		slog.Debug("CORS_ALLOWED_ORIGINS not set; cross-origin credentialed requests disabled")
 	}
-	gine.Use(cors.New(corsCfg))
 
 	if isProd {
 		registerStaticUI(gine)
@@ -519,7 +540,7 @@ func registerStaticUI(gine *gin.Engine) {
 		cleanRel := filepath.Clean(strings.TrimPrefix(reqPath, "/"))
 		if cleanRel != "." && cleanRel != "" && !strings.HasPrefix(cleanRel, "..") {
 			targetPath := filepath.Join(absUIDir, cleanRel)
-			if strings.HasPrefix(targetPath, absUIDir) {
+			if strings.HasPrefix(targetPath, absUIDir+string(os.PathSeparator)) {
 				if info, err := os.Stat(targetPath); err == nil && !info.IsDir() {
 					if strings.HasPrefix(reqPath, "/_app/immutable/") {
 						c.Header("Cache-Control", "public, max-age=31536000, immutable")

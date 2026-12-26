@@ -79,8 +79,14 @@
 			}));
 	}
 
+	let navSearchController: AbortController | undefined;
+
 	function performNavSearch(query: string) {
 		clearTimeout(navSearchDebounce);
+		if (navSearchController) {
+			navSearchController.abort();
+			navSearchController = undefined;
+		}
 		if (!query || query.trim().length < 2) {
 			navSearchResults = [];
 			navSearchLoading = false;
@@ -89,6 +95,8 @@
 		}
 		navSearchLoading = true;
 		navSearchDebounce = window.setTimeout(async () => {
+			const controller = new AbortController();
+			navSearchController = controller;
 			try {
 				const res = await req.get<PaginationResponse<Media, unknown>>(
 					"/search",
@@ -99,19 +107,24 @@
 							page: 1,
 							preferMyList: "true",
 						},
+						signal: controller.signal,
 					},
 				);
+				if (controller.signal.aborted) return;
 				if (res?.results) {
 					navSearchResults = res.results.slice(0, 6);
 				} else {
 					navSearchResults = [];
 				}
 			} catch (err) {
+				if (controller.signal.aborted) return;
 				console.error("Live search failed:", err);
 				navSearchResults = [];
 			} finally {
-				navSearchLoading = false;
-				navSelectedIndex = -1;
+				if (navSearchController === controller) {
+					navSearchLoading = false;
+					navSelectedIndex = -1;
+				}
 			}
 		}, 200);
 	}
@@ -352,7 +365,7 @@
 		}
 		const isCmdOrCtrl = ev.ctrlKey || ev.metaKey;
 		const key = ev.key.toLowerCase();
-		if (isCmdOrCtrl && (key === "k" || key === "p" || key === "s")) {
+		if (isCmdOrCtrl && key === "k") {
 			ev.preventDefault();
 			focusSearch();
 			return;
@@ -391,17 +404,6 @@
 		window.addEventListener("offline", handleOffline);
 		if (!isOffline) {
 			flushOfflineQueue();
-		}
-
-		if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
-			navigator.serviceWorker
-				.register("/sw.js")
-				.then((reg) => {
-					console.debug("Service Worker registered successfully:", reg.scope);
-				})
-				.catch((err) => {
-					console.debug("Service Worker registration failed:", err);
-				});
 		}
 
 		if (navEl) {

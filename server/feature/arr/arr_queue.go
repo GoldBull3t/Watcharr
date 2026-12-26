@@ -57,7 +57,7 @@ func getRadarrQueueDetails(cfg *config.ServerConfig, serverName string, arrId st
 		return &ArrDetailsResponse{}, errors.New("no details found")
 	}
 	adr := ArrDetailsResponse{}
-	adr.Progress = int(math.Round((1 - (resp[0].SizeLeft / resp[0].Size)) * 100))
+	adr.Progress = calcArrProgress(resp[0].Size, resp[0].SizeLeft)
 	adr.EstimatedCompletionTime = resp[0].EstimatedCompletionTime
 	adr.TrackedDownloadStatus = resp[0].TrackedDownloadStatus
 	adr.TrackedDownloadState = resp[0].TrackedDownloadState
@@ -96,7 +96,7 @@ func getSonarrQueueDetails(cfg *config.ServerConfig, serverName string, arrId st
 		dr.Items = append(dr.Items, SonarrDetailsResponseItem{
 			Title: "TODO :(", // TODO: Will need to do another request to get all episodes so we can get real episode names from EpisodeID
 			ArrDetailsResponse: ArrDetailsResponse{
-				Progress:                int(math.Round((1 - (v.SizeLeft / v.Size)) * 100)),
+				Progress:                calcArrProgress(v.Size, v.SizeLeft),
 				EstimatedCompletionTime: v.EstimatedCompletionTime,
 				TrackedDownloadStatus:   v.TrackedDownloadStatus,
 				TrackedDownloadState:    v.TrackedDownloadState,
@@ -106,7 +106,7 @@ func getSonarrQueueDetails(cfg *config.ServerConfig, serverName string, arrId st
 		totalSize += v.Size
 		totalSizeLeft += v.SizeLeft
 	}
-	dr.Progress = int(math.Round((1 - (totalSizeLeft / totalSize)) * 100))
+	dr.Progress = calcArrProgress(totalSize, totalSizeLeft)
 	// HACK: Statuses are not great, no easy way to get a good status, since there are multiple items to consider.
 	// At some point, we could add extra checks (ex. if all items (episodes) are paused, overall status can be set to paused).
 	// For now, this is good enough.
@@ -118,6 +118,19 @@ func getSonarrQueueDetails(cfg *config.ServerConfig, serverName string, arrId st
 }
 
 // Refresh download queues for our sonarr/radarr servers.
+func calcArrProgress(size, sizeLeft float64) int {
+	if size <= 0 {
+		return 0
+	}
+	p := int(math.Round((1 - (sizeLeft / size)) * 100))
+	if p < 0 {
+		return 0
+	}
+	if p > 100 {
+		return 100
+	}
+	return p
+}
 // If the queues don't refresh regularly, our queue detail
 // calls will just always return the same info.
 func RefreshArrQueues(cfg *config.ServerConfig) {

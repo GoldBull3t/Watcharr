@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -140,7 +141,12 @@ func (s *Service) Register(ur *UserRegisterRequest, initialPerm int) (AuthRespon
 	return AuthResponse{Token: token}, nil
 }
 
+var registerFirstUserMu sync.Mutex
+
 func (s *Service) RegisterFirstUser(urr *UserRegisterRequest) (AuthResponse, error) {
+	registerFirstUserMu.Lock()
+	defer registerFirstUserMu.Unlock()
+
 	// Ensure no users exist
 	var userCount int64
 	uresp := s.db.Model(&entity.User{}).Count(&userCount)
@@ -211,15 +217,21 @@ func (s *Service) LoginJellyfin(userL *entity.User) (AuthResponse, error) {
 		slog.Error("Error marshalling JellyfinAuth JSON", "error", err.Error())
 		return AuthResponse{}, errors.New("failed to marshal json")
 	}
-	// Run auth request
-	client := &http.Client{}
+	// Run auth request with timeout and sanitized DeviceId header (SEC-013)
+	client := &http.Client{Timeout: 15 * time.Second}
 	req, err := http.NewRequest("POST", base.String(), bytes.NewBuffer(usrJSON))
 	if err != nil {
 		slog.Error("Creating request to jellyfin for auth failed", "error", err)
 		return AuthResponse{}, errors.New("request failed")
 	}
+	safeDeviceID := strings.Map(func(r rune) rune {
+		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '-' || r == '_' {
+			return r
+		}
+		return '_'
+	}, userL.Username)
 	req.Header.Add("Content-Type", "application/json")
-	req.Header.Add("Authorization", "MediaBrowser Client=\"Watcharr\", Device=\"HTTP\", DeviceId=\"WatcharrFor"+userL.Username+"\", Version=\"10.8.0\"")
+	req.Header.Add("Authorization", "MediaBrowser Client=\"Watcharr\", Device=\"HTTP\", DeviceId=\"WatcharrFor"+safeDeviceID+"\", Version=\"10.8.0\"")
 	res, err := client.Do(req)
 	if err != nil {
 		slog.Error("making request to jellyfin for auth failed", "error", err)
@@ -488,9 +500,9 @@ func (s *Service) signJWT(
 		Username: userName,
 		Type:     userType,
 		RegisteredClaims: jwt.RegisteredClaims{
-			// ExpiresAt: jwt.NewNumericDate(time.Now().Add(24 * time.Hour)),
-			IssuedAt: jwt.NewNumericDate(time.Now()),
-			Issuer:   "watcharr",
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(30 * 24 * time.Hour)),
+			IssuedAt:  jwt.NewNumericDate(time.Now()),
+			Issuer:    "watcharr",
 		},
 	})
 

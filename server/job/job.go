@@ -78,19 +78,27 @@ func AddJob(name string, userId uint) (string, error) {
 // Add a job, but only if one with the same `name` isn't already running.
 // Only return safe errors for display to users.
 func AddUniqueJob(name string, userId uint) (string, error) {
-	jobsMu.RLock()
-	found := false
+	idk, err := util.GenerateString(8)
+	if err != nil {
+		slog.Error("AddUniqueJob: Failed to generate a job id!", "error", err)
+		return "", errors.New("failed to generate a job id, please try again")
+	}
+	jobsMu.Lock()
+	defer jobsMu.Unlock()
 	for _, v := range activeJobs {
 		if v.UserId == userId && v.Name == name && (v.Status == JOB_CREATED || v.Status == JOB_RUNNING) {
-			found = true
-			break
+			return "", errors.New("a job of this type is already running, please wait for the existing job to finish")
 		}
 	}
-	jobsMu.RUnlock()
-	if found {
-		return "", errors.New("a job of this type is already running, please wait for the existing job to finish")
+	if _, ok := activeJobs[idk]; ok {
+		return "", errors.New("job already exists with id generated, please try again")
 	}
-	return AddJob(name, userId)
+	activeJobs[idk] = &Job{
+		Name:   name,
+		Status: JOB_CREATED,
+		UserId: userId,
+	}
+	return idk, nil
 }
 
 func RmJob(id string, userId uint) {

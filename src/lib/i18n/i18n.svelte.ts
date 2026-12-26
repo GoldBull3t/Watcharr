@@ -28,6 +28,12 @@ function getInitialLocale(): SupportedLocale {
 class I18nManager {
 	currentLocale = $state<SupportedLocale>(getInitialLocale());
 
+	constructor() {
+		if (typeof document !== "undefined") {
+			document.documentElement.lang = this.currentLocale;
+		}
+	}
+
 	setLocale(locale: SupportedLocale) {
 		this.currentLocale = locale;
 		if (typeof window !== "undefined") {

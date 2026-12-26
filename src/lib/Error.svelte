@@ -25,7 +25,7 @@
 	);
 </script>
 
-<div class="error-wrap">
+<div class="error-wrap" role="alert">
 	<div>
 		<div class="error-text">
 			<strong>{pretty}</strong>

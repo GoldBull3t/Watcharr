@@ -152,6 +152,7 @@ func (t *TraktService) startTraktImport(jobId string, userId uint, req TraktImpo
 		// (to ratings/watchlist below).
 		slog.Error("startTraktImport: Failed to get users history", "error", err)
 		job.AddJobError(jobId, userId, "failed to get your history")
+		job.UpdateJobStatus(jobId, userId, job.JOB_CANCELLED)
 		return
 	} else {
 		pageCount := historyHeaders.Get("x-pagination-page-count")
@@ -159,12 +160,14 @@ func (t *TraktService) startTraktImport(jobId string, userId uint, req TraktImpo
 		if pageCount == "" {
 			slog.Error("startTraktImport: Failed to get history page count!", "page_count", pageCount)
 			job.AddJobError(jobId, userId, "Failed to get history page count")
+			job.UpdateJobStatus(jobId, userId, job.JOB_CANCELLED)
 			return
 		}
 		pageCountNum, err := strconv.Atoi(pageCount)
 		if err != nil {
 			slog.Error("startTraktImport: Failed to parse history page count into an int!", "error", err)
 			job.AddJobError(jobId, userId, "Failed to parse history page count: "+pageCount)
+			job.UpdateJobStatus(jobId, userId, job.JOB_CANCELLED)
 			return
 		}
 		rProc := func(v TraktHistory) {

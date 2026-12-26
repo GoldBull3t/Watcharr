@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"os"
 	"path"
+	"path/filepath"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/sbondCo/Watcharr/config"
@@ -25,7 +27,11 @@ func NewRouter(br *router.BaseRouter) *Router {
 }
 
 func (r *Router) AddRoutes() {
-	imgPath := path.Join(config.DataPath, "img")
+	imgPath, err := filepath.Abs(filepath.Join(config.DataPath, "img"))
+	if err != nil {
+		imgPath = filepath.Join(config.DataPath, "img")
+	}
+	imgPrefix := imgPath + string(os.PathSeparator)
 	img := r.br.Router.Group("/img").
 		Use(func(c *gin.Context) {
 			// The two following headers are preventative since this group
@@ -39,12 +45,21 @@ func (r *Router) AddRoutes() {
 	// Serve locally if exists, otherwise fallback redirect to TMDB CDN seamlessly
 	img.GET("/*filepath", func(c *gin.Context) {
 		fp := c.Param("filepath")
-		localFile := path.Join(imgPath, fp)
-		if _, err := os.Stat(localFile); err == nil {
+		cleanRel := filepath.Clean(strings.TrimPrefix(fp, "/"))
+		if cleanRel == "." || cleanRel == "" || strings.HasPrefix(cleanRel, "..") {
+			c.Status(http.StatusBadRequest)
+			return
+		}
+		localFile, err := filepath.Abs(filepath.Join(imgPath, cleanRel))
+		if err != nil || !strings.HasPrefix(localFile, imgPrefix) {
+			c.Status(http.StatusBadRequest)
+			return
+		}
+		if info, err := os.Stat(localFile); err == nil && !info.IsDir() {
 			c.File(localFile)
 			return
 		}
 		// Fallback to TMDB CDN so posters render immediately even while downloading
-		c.Redirect(http.StatusTemporaryRedirect, "https://image.tmdb.org/t/p/w500"+fp)
+		c.Redirect(http.StatusTemporaryRedirect, "https://image.tmdb.org/t/p/w500"+path.Clean("/"+fp))
 	})
 }
